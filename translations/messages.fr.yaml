@@ -1,0 +1,57 @@
+nav:
+    courses: Cours
+    classes: Classes
+    students: Élèves
+
+action:
+    save: Enregistrer
+    edit: Modifier
+    delete: Supprimer
+    delete_confirm: Supprimer définitivement cet élément ?
+    back: Retour à la liste
+
+language:
+    fr: Français
+    en: Anglais
+
+student:
+    title: Élèves
+    new: Nouvel élève
+    edit: Modifier l'élève
+    empty: Aucun élève.
+    last_name: Nom
+    first_name: Prénom
+    classes: Classes
+
+school_class:
+    title: Classes
+    new: Nouvelle classe
+    edit: Modifier la classe
+    empty: Aucune classe.
+    name: Nom
+    language: Langue
+    language_placeholder: Choisir une langue
+    students: Élèves
+    course: Cours
+    course_placeholder: Choisir un cours
+
+course:
+    title: Cours
+    new: Nouveau cours
+    edit: Modifier le cours
+    empty: Aucun cours.
+    title_field: Titre
+    description: Description
+    lessons: Leçons
+    classes: Classes
+    delete_has_classes: Ce cours est attribué à des classes. Attribuez-les à un autre cours avant de le supprimer.
+
+lesson:
+    new: Nouvelle leçon
+    edit: Modifier la leçon
+    empty: Aucune leçon.
+    title_field: Titre
+    position: Position
+    content: Contenu
+    course: Cours
+    back_to_course: Retour au cours

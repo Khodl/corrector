@@ -1,0 +1,6 @@
+# Gedmo Doctrine extensions, see https://github.com/stof/StofDoctrineExtensionsBundle
+stof_doctrine_extensions:
+    default_locale: '%kernel.default_locale%'
+    orm:
+        default:
+            timestampable: true

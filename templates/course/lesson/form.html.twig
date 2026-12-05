@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% set heading = lesson.id ? 'lesson.edit'|trans : 'lesson.new'|trans %}
+
+{% block title %}{{ heading }} — {{ course.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ heading }}</h1>
+    <p>{{ 'lesson.course'|trans }} : <a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a></p>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button>{{ 'action.save'|trans }}</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_course_show', {id: course.id}) }}">{{ 'lesson.back_to_course'|trans }}</a></p>
+{% endblock %}

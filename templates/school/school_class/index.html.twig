@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'school_class.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'school_class.title'|trans }}</h1>
+
+    <p><a href="{{ path('app_school_class_new') }}">{{ 'school_class.new'|trans }}</a></p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'school_class.name'|trans }}</th>
+                <th>{{ 'school_class.language'|trans }}</th>
+                <th>{{ 'school_class.course'|trans }}</th>
+                <th>{{ 'school_class.students'|trans }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for school_class in school_classes %}
+            <tr>
+                <td><a href="{{ path('app_school_class_show', {id: school_class.id}) }}">{{ school_class.name }}</a></td>
+                <td>{{ school_class.language.label|trans }}</td>
+                <td><a href="{{ path('app_course_show', {id: school_class.course.id}) }}">{{ school_class.course.title }}</a></td>
+                <td>{{ school_class.students|length }}</td>
+                <td><a href="{{ path('app_school_class_edit', {id: school_class.id}) }}">{{ 'action.edit'|trans }}</a></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">{{ 'school_class.empty'|trans }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

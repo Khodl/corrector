@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ lesson.title }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_course_show', {id: lesson.course.id}) }}">{{ lesson.course.title }}</a></p>
+    <h1>{{ lesson.position }}. {{ lesson.title }}</h1>
+
+    {% if lesson.content %}
+        <div>{{ lesson.content|nl2br }}</div>
+    {% endif %}
+
+    <p>
+        <a href="{{ path('app_lesson_edit', {id: lesson.id}) }}">{{ 'action.edit'|trans }}</a>
+        {{ include('_delete_form.html.twig', {action: path('app_lesson_delete', {id: lesson.id}), token_id: 'delete' ~ lesson.id}) }}
+    </p>
+    <p><a href="{{ path('app_course_show', {id: lesson.course.id}) }}">{{ 'lesson.back_to_course'|trans }}</a></p>
+{% endblock %}

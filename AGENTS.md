@@ -45,6 +45,13 @@ The app calls external AI services. Rules:
 - Database schema changes go through Doctrine migrations
   (`php bin/console make:migration`), never `doctrine:schema:update --force`.
 - Keep controllers thin; business logic lives in services.
+- **Fixtures are mandatory.** Every new entity gets fixtures in
+  `src/DataFixtures/<Domain>/` (DoctrineFixturesBundle), and every new
+  attribute or relation is filled in the existing fixtures in the same change.
+  Generate data with Faker (`fr_FR` / English locales), always seeded so a
+  load is reproducible. Fixtures mix French and English content with accents, and cover edge cases
+  (nullable fields left empty, empty collections, many-to-many links). Share
+  objects across fixture classes with references and `DependentFixtureInterface`.
 
 ## Useful commands
 

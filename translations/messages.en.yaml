@@ -1,0 +1,57 @@
+nav:
+    courses: Courses
+    classes: Classes
+    students: Students
+
+action:
+    save: Save
+    edit: Edit
+    delete: Delete
+    delete_confirm: Permanently delete this item?
+    back: Back to list
+
+language:
+    fr: French
+    en: English
+
+student:
+    title: Students
+    new: New student
+    edit: Edit student
+    empty: No students.
+    last_name: Last name
+    first_name: First name
+    classes: Classes
+
+school_class:
+    title: Classes
+    new: New class
+    edit: Edit class
+    empty: No classes.
+    name: Name
+    language: Language
+    language_placeholder: Choose a language
+    students: Students
+    course: Course
+    course_placeholder: Choose a course
+
+course:
+    title: Courses
+    new: New course
+    edit: Edit course
+    empty: No courses.
+    title_field: Title
+    description: Description
+    lessons: Lessons
+    classes: Classes
+    delete_has_classes: This course is assigned to classes. Assign them to another course before deleting it.
+
+lesson:
+    new: New lesson
+    edit: Edit lesson
+    empty: No lessons.
+    title_field: Title
+    position: Position
+    content: Content
+    course: Course
+    back_to_course: Back to the course

@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'student.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'student.title'|trans }}</h1>
+
+    <p><a href="{{ path('app_student_new') }}">{{ 'student.new'|trans }}</a></p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'student.last_name'|trans }}</th>
+                <th>{{ 'student.first_name'|trans }}</th>
+                <th>{{ 'student.classes'|trans }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for student in students %}
+            <tr>
+                <td>{{ student.lastName }}</td>
+                <td>{{ student.firstName }}</td>
+                <td>
+                    {% for schoolClass in student.schoolClasses %}
+                        <a href="{{ path('app_school_class_show', {id: schoolClass.id}) }}">{{ schoolClass.name }}</a>{{ not loop.last ? ', ' }}
+                    {% endfor %}
+                </td>
+                <td>
+                    <a href="{{ path('app_student_edit', {id: student.id}) }}">{{ 'action.edit'|trans }}</a>
+                    {{ include('_delete_form.html.twig', {action: path('app_student_delete', {id: student.id}), token_id: 'delete' ~ student.id}) }}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4">{{ 'student.empty'|trans }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

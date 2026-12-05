@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ app.request.locale }}">
     <head>
         <meta charset="UTF-8">
         <title>{% block title %}Welcome!{% endblock %}</title>
@@ -19,6 +19,18 @@
         {% endif %}
     </head>
     <body>
-        {% block body %}{% endblock %}
+        <nav>
+            <a href="{{ path('app_course_index') }}">{{ 'nav.courses'|trans }}</a>
+            <a href="{{ path('app_school_class_index') }}">{{ 'nav.classes'|trans }}</a>
+            <a href="{{ path('app_student_index') }}">{{ 'nav.students'|trans }}</a>
+        </nav>
+        <main>
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <p class="flash flash-{{ type }}">{{ message|trans }}</p>
+                {% endfor %}
+            {% endfor %}
+            {% block body %}{% endblock %}
+        </main>
     </body>
 </html>
