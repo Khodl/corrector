@@ -9,7 +9,8 @@ use Twig\Attribute\AsTwigFunction;
 /**
  * Turns points into the final grade, on the scale set in .env (GRADE_MIN to GRADE_MAX, 1 to 6 by default):
  * grade = points / total × (max − min) + min, rounded to the nearest GRADE_ROUNDING (0.25 by default: quarter points).
- * No points gives the minimum, all the points the maximum.
+ * No points gives the minimum, all the points the maximum. Extra points (optional sections) can push the points
+ * above the total: they make up for points lost elsewhere, but the grade never goes above the maximum.
  */
 final class GradeScale
 {
@@ -40,18 +41,20 @@ final class GradeScale
     }
 
     /**
-     * @throws \InvalidArgumentException when the total is not positive or the points are outside 0..total
+     * @param float $points obtained, extra points included (they may exceed the total)
+     *
+     * @throws \InvalidArgumentException when the total is not positive or the points are negative
      */
     public function grade(float $points, float $total): float
     {
         if ($total <= 0) {
             throw new \InvalidArgumentException('The total of points must be positive.');
         }
-        if ($points < 0 || $points > $total) {
-            throw new \InvalidArgumentException(\sprintf('%s points is outside 0 to %s.', $points, $total));
+        if ($points < 0) {
+            throw new \InvalidArgumentException(\sprintf('%s points cannot be negative.', $points));
         }
 
-        return $this->round($points / $total * ($this->max - $this->min) + $this->min);
+        return $this->round(min($this->max, $points / $total * ($this->max - $this->min) + $this->min));
     }
 
     /** To the nearest step (half up: 4.625 → 4.75), kept within min and max. */
@@ -67,7 +70,7 @@ final class GradeScale
     }
 
     /**
-     * The submission's grade, or null until every section of its test's grading scale has its points.
+     * The submission's grade, or null until every required section of its test's grading scale has its points.
      */
     #[AsTwigFunction('grade')]
     public function gradeOf(Submission $submission): ?float

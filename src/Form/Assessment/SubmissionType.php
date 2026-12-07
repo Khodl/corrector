@@ -85,7 +85,7 @@ class SubmissionType extends AbstractType
         // One field per section of the grading scale: empty = not scored yet.
         foreach ($submission->getTest()?->getGradingSections() ?? [] as $section) {
             $builder->add(self::scoreField($section), NumberType::class, [
-                'label' => \sprintf('%s (/%s)', $section->getTitle(), $section->getWeight()),
+                'label' => \sprintf($section->isOptional() ? '%s (+%s bonus)' : '%s (/%s)', $section->getTitle(), $section->getWeight()),
                 'translation_domain' => false,
                 'mapped' => false,
                 'required' => false,

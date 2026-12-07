@@ -229,7 +229,7 @@ class Submission
         return $this;
     }
 
-    /** Sum of the points obtained, or null while no section is scored. */
+    /** Sum of the points obtained, extra points of optional sections included; null while no section is scored. */
     public function getTotalPoints(): ?float
     {
         if ($this->scores->isEmpty()) {
@@ -243,14 +243,14 @@ class Submission
         return $total;
     }
 
-    /** Every section of the test's grading scale has its points. */
+    /** Every required section of the test's grading scale has its points (optional ones may stay empty). */
     public function isFullyScored(): bool
     {
-        if (null === $this->test || $this->test->getGradingSections()->isEmpty()) {
+        if (null === $this->test || $this->test->getTotalWeight() <= 0) {
             return false;
         }
         foreach ($this->test->getGradingSections() as $section) {
-            if (null === $this->getScore($section)) {
+            if (!$section->isOptional() && null === $this->getScore($section)) {
                 return false;
             }
         }

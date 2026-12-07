@@ -40,15 +40,15 @@
             <tbody>
             {% for section in test.gradingSections %}
                 <tr>
-                    <td>{{ section.title }}</td>
-                    <td>{{ m.points(section.weight) }}</td>
+                    <td>{{ section.title }}{% if section.optional %} <small>({{ 'grading_section.optional_short'|trans }})</small>{% endif %}</td>
+                    <td>{% if section.optional %}+{% endif %}{{ m.points(section.weight) }}</td>
                 </tr>
             {% endfor %}
             </tbody>
             <tfoot>
                 <tr>
                     <th>{{ 'test.total'|trans }}</th>
-                    <th>{{ m.points(test.totalWeight) }}</th>
+                    <th>{{ m.points(test.totalWeight) }}{% if test.bonusWeight > 0 %} <small>(+{{ m.points(test.bonusWeight) }} {{ 'grading_section.optional_short'|trans }})</small>{% endif %}</th>
                 </tr>
             </tfoot>
         </table>
@@ -74,7 +74,7 @@
                 <th>{{ 'submission.students'|trans }}</th>
                 <th>{{ 'submission.status_field'|trans }}</th>
                 {% for section in test.gradingSections %}
-                    <th>{{ section.title }} <small>/{{ m.points(section.weight) }}</small></th>
+                    <th>{{ section.title }} <small>{{ section.optional ? '+' : '/' }}{{ m.points(section.weight) }}</small></th>
                 {% endfor %}
                 {% if test.gradingSections is not empty %}
                     <th>{{ 'test.total'|trans }} <small>/{{ m.points(test.totalWeight) }}</small></th>

@@ -86,7 +86,7 @@ final class AssessmentTools extends AbstractAdminTools
      * @param string|null                                $instructions        Instructions for the students (what to do, duration, allowed documents…)
      * @param string|null                                $gradingInstructions How to correct it (expected answers, what to check…); not for the students
      * @param list<string>                               $lessonIds           Ids of the lessons the test covers
-     * @param list<array{title: string, weight: float}> $gradingSections     Grading scale ("barème"), in order: each section and the points it is worth
+     * @param list<array{title: string, weight: float, optional?: bool}> $gradingSections Grading scale ("barème"), in order: each section, the points it is worth, and whether it is optional (extra points)
      * @param int                                        $maxFiles            How many files a submission can contain (1 to 20)
      *
      * @return array<string, mixed>
@@ -113,7 +113,7 @@ final class AssessmentTools extends AbstractAdminTools
             if (!\is_array($item) || !isset($item['title'], $item['weight']) || !\is_string($item['title']) || !is_numeric($item['weight'])) {
                 throw new ToolCallException(\sprintf('gradingSections[%d] needs a "title" (text) and a "weight" (number of points).', $i));
             }
-            $test->addGradingSection((new GradingSection())->setTitle($item['title'])->setWeight((float) $item['weight']));
+            $test->addGradingSection((new GradingSection())->setTitle($item['title'])->setWeight((float) $item['weight'])->setOptional(true === ($item['optional'] ?? false)));
         }
         $em->persist($test);
         $this->save($em, $test);
@@ -128,6 +128,7 @@ final class AssessmentTools extends AbstractAdminTools
         'properties' => [
             'title' => ['type' => 'string', 'description' => 'Section of the grading scale, e.g. "Syntaxe"'],
             'weight' => ['type' => 'number', 'description' => 'Points the section is worth, e.g. 6'],
+            'optional' => ['type' => 'boolean', 'description' => 'Extra points (bonus): not counted in the total, added on top. Default false', 'default' => false],
         ],
         'required' => ['title', 'weight'],
     ];
@@ -202,20 +203,22 @@ final class AssessmentTools extends AbstractAdminTools
 
     /**
      * Adds a section to a test's grading scale ("barème"). Without a position, it goes after the last section.
+     * An optional section gives extra points: its weight is not in the total, the points earned are added on top.
      *
      * @param string   $testId   Test id
      * @param string   $title    Section title, e.g. "Logique", 200 characters at most
      * @param float    $weight   Points the section is worth, e.g. 10
      * @param int|null $position Position in the grading scale (1, 2, 3…)
+     * @param bool     $optional Extra points (bonus) rather than part of the total
      *
      * @return array<string, mixed>
      */
     #[McpTool(name: 'add_grading_section')]
-    public function addGradingSection(string $testId, string $title, float $weight, ?int $position = null): array
+    public function addGradingSection(string $testId, string $title, float $weight, ?int $position = null, bool $optional = false): array
     {
         $em = $this->em();
         $test = $this->find($em, Test::class, $testId);
-        $section = (new GradingSection())->setTitle($title)->setWeight($weight)->setPosition($position);
+        $section = (new GradingSection())->setTitle($title)->setWeight($weight)->setPosition($position)->setOptional($optional);
         $test->addGradingSection($section);
         $em->persist($section);
         $this->save($em, $section);
@@ -231,16 +234,20 @@ final class AssessmentTools extends AbstractAdminTools
      * @param string|null $title    New title
      * @param float|null  $weight   New number of points the section is worth
      * @param int|null    $position New position in the grading scale
+     * @param bool|null   $optional Extra points (true) or part of the total (false)
      *
      * @return array<string, mixed>
      */
     #[McpTool(name: 'update_grading_section', annotations: new ToolAnnotations(idempotentHint: true))]
-    public function updateGradingSection(string $id, ?string $title = null, ?float $weight = null, ?int $position = null): array
+    public function updateGradingSection(string $id, ?string $title = null, ?float $weight = null, ?int $position = null, ?bool $optional = null): array
     {
         $em = $this->em();
         $section = $this->find($em, GradingSection::class, $id);
         if (null !== $title) {
             $section->setTitle($title);
+        }
+        if (null !== $optional) {
+            $section->setOptional($optional);
         }
         if (null !== $position) {
             $section->setPosition($position);

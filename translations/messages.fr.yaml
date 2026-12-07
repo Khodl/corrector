@@ -76,7 +76,7 @@ test:
     no_grading_scale: Pas encore de barème.
     total: Total
     grade: Note
-    grade_formula: "Note = points / total × %range% + %min% (de %min% à %max%), arrondie au %rounding% le plus proche, une fois toutes les parties notées."
+    grade_formula: "Note = points / total × %range% + %min% (de %min% à %max%), arrondie au %rounding% le plus proche, une fois toutes les parties obligatoires notées ; les parties facultatives donnent des points bonus."
     lessons: Leçons
     no_lessons: Rattaché à aucune leçon.
     submissions: Rendus
@@ -107,6 +107,9 @@ grading_section:
     title: Partie
     weight: Points
     add: Ajouter une partie
+    optional: Facultative (points bonus)
+    optional_help: Non comptée dans le total ; les points obtenus s'ajoutent, sans faire dépasser la note maximale.
+    optional_short: bonus
     remove: Retirer
 
 submission_status:

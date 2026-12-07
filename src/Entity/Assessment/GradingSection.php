@@ -12,6 +12,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * One section of a test's grading scale ("barème"), e.g. "Syntaxe — 6 points".
  * Its weight is the number of points it is worth; each submission gets 0 to that many points in it.
+ *
+ * An optional section gives extra points (bonus): its weight is not part of the test's total, the points it
+ * earns are added to the submission's, and it does not need to be scored for the submission to get a grade.
  */
 #[ORM\Entity(repositoryClass: GradingSectionRepository::class)]
 class GradingSection
@@ -39,6 +42,9 @@ class GradingSection
     #[ORM\Column]
     #[Assert\Positive]
     private ?int $position = null;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $optional = false;
 
     public function getTest(): ?Test
     {
@@ -84,6 +90,18 @@ class GradingSection
     public function setPosition(?int $position): static
     {
         $this->position = $position;
+
+        return $this;
+    }
+
+    public function isOptional(): bool
+    {
+        return $this->optional;
+    }
+
+    public function setOptional(bool $optional): static
+    {
+        $this->optional = $optional;
 
         return $this;
     }

@@ -11,6 +11,8 @@ mcp:
                 A test has instructions for the students, grading instructions (how to correct it) and a grading scale
                 ("barème"): sections in order, each worth some points (its weight). Grading a submission means giving it
                 points in each section (grade_submission), from 0 to the section weight; read the grading instructions first.
+                Optional sections give extra points: their weight is not in the total, the points earned are added on top
+                (the grade still never goes above the maximum), and they may stay unscored.
                 The final grade is computed by the app once every section is scored: points / total × (max − min) + min,
                 on a scale of min to max (1 to 6), rounded to the nearest quarter point. Never compute or send the grade
                 yourself: give the points.

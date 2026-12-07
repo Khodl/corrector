@@ -209,12 +209,30 @@ class Test
         return $this;
     }
 
-    /** Points the whole test is worth: the sum of the section weights (0 without grading scale). */
+    /**
+     * Points the whole test is worth: the sum of the weights of the required sections (0 without grading scale).
+     * Optional sections are extra points on top of it.
+     */
     public function getTotalWeight(): float
     {
         $total = 0.0;
         foreach ($this->gradingSections as $section) {
-            $total += (float) $section->getWeight();
+            if (!$section->isOptional()) {
+                $total += (float) $section->getWeight();
+            }
+        }
+
+        return $total;
+    }
+
+    /** Extra points the optional sections can give. */
+    public function getBonusWeight(): float
+    {
+        $total = 0.0;
+        foreach ($this->gradingSections as $section) {
+            if ($section->isOptional()) {
+                $total += (float) $section->getWeight();
+            }
         }
 
         return $total;

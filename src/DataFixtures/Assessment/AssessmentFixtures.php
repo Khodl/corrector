@@ -26,7 +26,8 @@ use Faker\Generator;
  * students who handed nothing in, students with submissions for several tests, group submissions (pairs,
  * a group of three, a student alone in one test and in a group in another), graded submissions with every
  * section scored, a submission partly scored, submissions with notes and with files (PDF, PHP, image),
- * tests accepting one file (the default) or three, a submission using two of its three.
+ * tests accepting one file (the default) or three, a submission using two of its three, an optional section
+ * (extra points) scored for some students only.
  */
 class AssessmentFixtures extends Fixture implements DependentFixtureInterface
 {
@@ -53,6 +54,8 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
             ->addLesson($php[0])
             ->addLesson($php[1]);
         $this->scale($loops, ['Syntaxe' => 6, 'Logique' => 10, 'Présentation & commentaires' => 4]);
+        // Optional section: extra points, scored for some students only.
+        $loops->addGradingSection((new GradingSection())->setTitle('Bonus — clés non numériques / string keys')->setWeight(2)->setOptional(true));
         foreach (\array_slice($frStudents, 0, -3) as $i => $student) {
             $this->submit($loops, [$student], $fr, 0 === $i % 3 ? SubmissionStatus::ToGrade : SubmissionStatus::Graded);
         }
@@ -103,6 +106,9 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
             foreach ($test->getSubmissions() as $submission) {
                 if ($submission->isGraded()) {
                     foreach ($test->getGradingSections() as $section) {
+                        if ($section->isOptional() && $fr->boolean()) {
+                            continue; // No extra points for this one: the optional section stays unscored.
+                        }
                         $weight = (float) $section->getWeight();
                         $submission->setPoints($section, round($fr->randomFloat(2, $weight / 3, $weight) * 2) / 2);
                     }

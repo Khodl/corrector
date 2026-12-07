@@ -81,7 +81,6 @@ class GradeScaleTest extends TestCase
     {
         yield 'no total' => [0, 0];
         yield 'negative points' => [-1, 20];
-        yield 'more than the total' => [21, 20];
     }
 
     #[DataProvider('impossiblePoints')]
@@ -116,6 +115,52 @@ class GradeScaleTest extends TestCase
 
         $submission->setPoints($logic, 0)->setPoints($syntax, 0);
         self::assertSame(1.0, $scale->gradeOf($submission), 'Zero everywhere is the minimum grade, not "no grade".');
+    }
+
+    public function testExtraPointsMakeUpForLostPointsButNeverPassTheMaximum(): void
+    {
+        $scale = new GradeScale(1, 6, 0.25);
+
+        self::assertSame(5.0, $scale->grade(16, 20), '14/20 + 2 extra points.');
+        self::assertSame(6.0, $scale->grade(21, 20), 'Above the total: capped at 6.');
+        self::assertSame(6.0, $scale->grade(22, 20));
+    }
+
+    public function testOptionalSectionsGiveExtraPointsAndMayStayEmpty(): void
+    {
+        $syntax = (new GradingSection())->setTitle('Syntaxe')->setWeight(6);
+        $logic = (new GradingSection())->setTitle('Logique')->setWeight(14);
+        $bonus = (new GradingSection())->setTitle('Bonus — clés non numériques')->setWeight(2)->setOptional(true);
+        $test = (new Test())->setTitle('Contrôle — boucles')->addGradingSection($syntax)->addGradingSection($logic)->addGradingSection($bonus);
+        $submission = (new Submission())->addStudent((new Student())->setLastName('Smith')->setFirstName('Anna'));
+        $test->addSubmission($submission);
+        $scale = new GradeScale(1, 6, 0.25);
+
+        self::assertSame(20.0, $test->getTotalWeight(), 'The optional section is not in the total.');
+        self::assertSame(2.0, $test->getBonusWeight());
+
+        $submission->setPoints($syntax, 5)->setPoints($logic, 9);
+        self::assertTrue($submission->isFullyScored(), 'The optional section may stay unscored.');
+        self::assertSame(4.5, $scale->gradeOf($submission), '14/20 → 4.5.');
+
+        $submission->setPoints($bonus, 2);
+        self::assertSame(16.0, $submission->getTotalPoints());
+        self::assertSame(5.0, $scale->gradeOf($submission), '(14 + 2)/20 → 5.');
+
+        $submission->setPoints($syntax, 6)->setPoints($logic, 14);
+        self::assertSame(6.0, $scale->gradeOf($submission), '22/20 is capped at 6.');
+    }
+
+    public function testNoGradeWhenOnlyOptionalSections(): void
+    {
+        $bonus = (new GradingSection())->setTitle('Bonus')->setWeight(2)->setOptional(true);
+        $test = (new Test())->setTitle('Défi facultatif')->addGradingSection($bonus);
+        $submission = (new Submission())->setPoints($bonus, 2);
+        $test->addSubmission($submission);
+
+        self::assertSame(0.0, $test->getTotalWeight());
+        self::assertFalse($submission->isFullyScored());
+        self::assertNull((new GradeScale(1, 6))->gradeOf($submission), 'Nothing to divide by: no grade.');
     }
 
     public function testNoGradeWithoutGradingScale(): void

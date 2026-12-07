@@ -4,6 +4,7 @@ namespace App\Form\Assessment;
 
 use App\Entity\Assessment\GradingSection;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -21,6 +22,11 @@ class GradingSectionType extends AbstractType
                 'scale' => 2,
                 'html5' => true,
                 'attr' => ['min' => 0.25, 'step' => 0.25],
+            ])
+            ->add('optional', CheckboxType::class, [
+                'label' => 'grading_section.optional',
+                'help' => 'grading_section.optional_help',
+                'required' => false,
             ]);
     }
 

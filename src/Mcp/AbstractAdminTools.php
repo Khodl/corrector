@@ -189,6 +189,7 @@ abstract class AbstractAdminTools
             'maxFiles' => $test->getMaxFiles(),
             'gradingSectionCount' => $test->getGradingSections()->count(),
             'totalWeight' => $test->getTotalWeight(),
+            'bonusWeight' => $test->getBonusWeight(),
         ];
     }
 
@@ -200,6 +201,7 @@ abstract class AbstractAdminTools
             'position' => $section->getPosition(),
             'title' => $section->getTitle(),
             'weight' => $section->getWeight(),
+            'optional' => $section->isOptional(),
         ];
     }
 

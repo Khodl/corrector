@@ -76,7 +76,7 @@ test:
     no_grading_scale: No grading scale yet.
     total: Total
     grade: Grade
-    grade_formula: "Grade = points / total × %range% + %min% (from %min% to %max%), rounded to the nearest %rounding%, once every section is scored."
+    grade_formula: "Grade = points / total × %range% + %min% (from %min% to %max%), rounded to the nearest %rounding%, once every required section is scored; optional sections add extra points."
     lessons: Lessons
     no_lessons: Not linked to any lesson.
     submissions: Submissions
@@ -107,6 +107,9 @@ grading_section:
     title: Section
     weight: Points
     add: Add a section
+    optional: Optional (extra points)
+    optional_help: Not counted in the total; the points earned are added on top, without making the grade go above the maximum.
+    optional_short: bonus
     remove: Remove
 
 submission_status:
