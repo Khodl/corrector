@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ test.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ test.title }}</h1>
+
+    {% if test.description %}
+        <p>{{ test.description|nl2br }}</p>
+    {% endif %}
+
+    <h2>{{ 'test.lessons'|trans }} ({{ test.lessons|length }})</h2>
+    <ul>
+        {% for lesson in test.lessons %}
+            <li>
+                <a href="{{ path('app_course_show', {id: lesson.course.id}) }}">{{ lesson.course.title }}</a> —
+                <a href="{{ path('app_lesson_show', {id: lesson.id}) }}">{{ lesson.position }}. {{ lesson.title }}</a>
+            </li>
+        {% else %}
+            <li>{{ 'test.no_lessons'|trans }}</li>
+        {% endfor %}
+    </ul>
+
+    <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }}, {{ 'test.to_grade_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade)}) }})</h2>
+    <p><a href="{{ path('app_submission_new', {id: test.id}) }}">{{ 'submission.new'|trans }}</a></p>
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'submission.student'|trans }}</th>
+                <th>{{ 'submission.status_field'|trans }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for submission in test.submissions|sort((a, b) => [a.student.lastName, a.student.firstName] <=> [b.student.lastName, b.student.firstName]) %}
+            <tr>
+                <td>{{ submission.student.lastName }} {{ submission.student.firstName }}</td>
+                <td>{{ submission.status.label|trans }}</td>
+                <td>
+                    <a href="{{ path('app_submission_edit', {id: submission.id}) }}">{{ 'action.edit'|trans }}</a>
+                    {{ include('_delete_form.html.twig', {action: path('app_submission_delete', {id: submission.id}), token_id: 'delete' ~ submission.id}) }}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="3">{{ 'submission.empty'|trans }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <p>
+        <a href="{{ path('app_test_edit', {id: test.id}) }}">{{ 'action.edit'|trans }}</a>
+        {{ include('_delete_form.html.twig', {action: path('app_test_delete', {id: test.id}), token_id: 'delete' ~ test.id}) }}
+    </p>
+    <p><a href="{{ path('app_test_index') }}">{{ 'action.back'|trans }}</a></p>
+{% endblock %}

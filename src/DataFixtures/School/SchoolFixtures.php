@@ -3,6 +3,7 @@
 namespace App\DataFixtures\School;
 
 use App\DataFixtures\Course\CourseFixtures;
+use App\DataFixtures\SeededFaker;
 use App\Entity\Course\Course;
 use App\Entity\School\SchoolClass;
 use App\Entity\School\Student;
@@ -19,6 +20,9 @@ use Faker\Factory;
  */
 class SchoolFixtures extends Fixture implements DependentFixtureInterface
 {
+    /** Reference names: "school-class-0", "school-class-1"… in the order of CLASSES. */
+    public const CLASS_PREFIX = 'school-class-';
+
     private const CLASSES = [
         ['BTS SIO 1re année', Language::FR],
         ['BTS SIO 2e année', Language::FR],
@@ -28,10 +32,14 @@ class SchoolFixtures extends Fixture implements DependentFixtureInterface
         ['Option facultative', Language::FR],
     ];
 
+    public static function classReference(int $index): string
+    {
+        return self::CLASS_PREFIX.$index;
+    }
+
     public function load(ObjectManager $manager): void
     {
-        $faker = Factory::create();
-        $faker->seed(2000);
+        $faker = SeededFaker::create(Factory::DEFAULT_LOCALE, 2000);
 
         /** @var list<Student> $allStudents */
         $allStudents = [];
@@ -46,13 +54,13 @@ class SchoolFixtures extends Fixture implements DependentFixtureInterface
                     Course::class,
                 ));
             $manager->persist($schoolClass);
+            $this->addReference(self::classReference($index), $schoolClass);
 
             if ($index === $lastIndex) {
                 continue; // Edge case: a class without students.
             }
 
-            $localFaker = Factory::create(Language::FR === $language ? 'fr_FR' : 'en_GB');
-            $localFaker->seed(2100 + $index);
+            $localFaker = SeededFaker::create(Language::FR === $language ? 'fr_FR' : 'en_GB', 2100 + $index);
 
             for ($i = $faker->numberBetween(12, 25); $i > 0; --$i) {
                 $student = (new Student())

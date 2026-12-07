@@ -2,6 +2,7 @@ nav:
     courses: Courses
     classes: Classes
     students: Students
+    tests: Tests
 
 action:
     save: Save
@@ -55,6 +56,34 @@ lesson:
     content: Content
     course: Course
     back_to_course: Back to the course
+    tests: Tests
+
+test:
+    title: Tests
+    new: New test
+    edit: Edit test
+    empty: No tests.
+    title_field: Title
+    description: Description
+    lessons: Lessons
+    no_lessons: Not linked to any lesson.
+    submissions: Submissions
+    to_grade_count: "%count% to grade"
+
+submission:
+    new: New submission
+    edit: Edit submission
+    empty: No submissions.
+    test: Test
+    student: Student
+    student_placeholder: Choose a student
+    status_field: Status
+    content: Content
+    back_to_test: Back to the test
+
+submission_status:
+    to_grade: To grade
+    graded: Graded
 
 ai_question:
     status:

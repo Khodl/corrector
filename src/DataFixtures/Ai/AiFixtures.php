@@ -7,6 +7,7 @@ use App\Ai\Anthropic\AnthropicPricing;
 use App\Ai\Anthropic\AnthropicProvider;
 use App\Ai\Storage\StoredFileManager;
 use App\DataFixtures\Course\CourseFixtures;
+use App\DataFixtures\SeededFaker;
 use App\Entity\Ai\Question;
 use App\Entity\Ai\RemoteFile;
 use App\Entity\Ai\StoredFile;
@@ -15,7 +16,6 @@ use App\Enum\Ai\QuestionStatus;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
-use Faker\Factory;
 use Faker\Generator;
 
 /**
@@ -35,10 +35,8 @@ class AiFixtures extends Fixture implements DependentFixtureInterface
 
     public function load(ObjectManager $manager): void
     {
-        $fr = Factory::create('fr_FR');
-        $fr->seed(3000);
-        $en = Factory::create('en_GB');
-        $en->seed(3100);
+        $fr = SeededFaker::create('fr_FR', 3000);
+        $en = SeededFaker::create('en_GB', 3100);
 
         $course = $this->getReference(CourseFixtures::courseReference(0), Course::class);
 

@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'test.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'test.title'|trans }}</h1>
+
+    <p><a href="{{ path('app_test_new') }}">{{ 'test.new'|trans }}</a></p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'test.title_field'|trans }}</th>
+                <th>{{ 'test.lessons'|trans }}</th>
+                <th>{{ 'test.submissions'|trans }}</th>
+                <th>{{ 'submission_status.to_grade'|trans }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for test in tests %}
+            <tr>
+                <td><a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a></td>
+                <td>{{ test.lessons|length }}</td>
+                <td>{{ test.countSubmissions }}</td>
+                <td>{{ test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade) }}</td>
+                <td><a href="{{ path('app_test_edit', {id: test.id}) }}">{{ 'action.edit'|trans }}</a></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">{{ 'test.empty'|trans }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

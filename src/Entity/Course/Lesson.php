@@ -2,9 +2,12 @@
 
 namespace App\Entity\Course;
 
+use App\Entity\Assessment\Test;
 use App\Entity\Trait\TimestampableTrait;
 use App\Entity\Trait\UuidTrait;
 use App\Repository\Course\LessonRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -32,6 +35,18 @@ class Lesson
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $content = null;
+
+    /**
+     * @var Collection<int, Test>
+     */
+    #[ORM\ManyToMany(targetEntity: Test::class, mappedBy: 'lessons')]
+    #[ORM\OrderBy(['title' => 'ASC'])]
+    private Collection $tests;
+
+    public function __construct()
+    {
+        $this->tests = new ArrayCollection();
+    }
 
     public function getCourse(): ?Course
     {
@@ -77,6 +92,36 @@ class Lesson
     public function setContent(?string $content): static
     {
         $this->content = $content;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Test>
+     */
+    public function getTests(): Collection
+    {
+        return $this->tests;
+    }
+
+    /**
+     * Inverse side: also adds the lesson to the test, which owns the relation.
+     */
+    public function addTest(Test $test): static
+    {
+        if (!$this->tests->contains($test)) {
+            $this->tests->add($test);
+            $test->addLesson($this);
+        }
+
+        return $this;
+    }
+
+    public function removeTest(Test $test): static
+    {
+        if ($this->tests->removeElement($test)) {
+            $test->removeLesson($this);
+        }
 
         return $this;
     }

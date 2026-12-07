@@ -2,11 +2,11 @@
 
 namespace App\DataFixtures\Course;
 
+use App\DataFixtures\SeededFaker;
 use App\Entity\Course\Course;
 use App\Entity\Course\Lesson;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Faker\Factory;
 
 /**
  * Courses and their lessons, in French and English (Faker, seeded so every load gives the same data).
@@ -40,8 +40,7 @@ class CourseFixtures extends Fixture
     {
         $index = 0;
         foreach (self::COURSES as $title => $locale) {
-            $faker = Factory::create($locale);
-            $faker->seed(1000 + $index);
+            $faker = SeededFaker::create($locale, 1000 + $index);
 
             $course = (new Course())
                 ->setTitle($title)

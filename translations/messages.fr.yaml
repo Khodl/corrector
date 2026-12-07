@@ -2,6 +2,7 @@ nav:
     courses: Cours
     classes: Classes
     students: Élèves
+    tests: Tests
 
 action:
     save: Enregistrer
@@ -55,6 +56,34 @@ lesson:
     content: Contenu
     course: Cours
     back_to_course: Retour au cours
+    tests: Tests
+
+test:
+    title: Tests
+    new: Nouveau test
+    edit: Modifier le test
+    empty: Aucun test.
+    title_field: Titre
+    description: Description
+    lessons: Leçons
+    no_lessons: Rattaché à aucune leçon.
+    submissions: Rendus
+    to_grade_count: "%count% à corriger"
+
+submission:
+    new: Nouveau rendu
+    edit: Modifier le rendu
+    empty: Aucun rendu.
+    test: Test
+    student: Élève
+    student_placeholder: Choisir un élève
+    status_field: Statut
+    content: Contenu
+    back_to_test: Retour au test
+
+submission_status:
+    to_grade: À corriger
+    graded: Corrigé
 
 ai_question:
     status:

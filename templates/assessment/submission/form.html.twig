@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% set heading = submission.id ? 'submission.edit'|trans : 'submission.new'|trans %}
+
+{% block title %}{{ heading }} — {{ test.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ heading }}</h1>
+    <p>{{ 'submission.test'|trans }} : <a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a></p>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button>{{ 'action.save'|trans }}</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_test_show', {id: test.id}) }}">{{ 'submission.back_to_test'|trans }}</a></p>
+{% endblock %}

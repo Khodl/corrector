@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Controller\Assessment;
+
+use App\Entity\Assessment\Submission;
+use App\Entity\Assessment\Test;
+use App\Form\Assessment\SubmissionType;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
+
+final class SubmissionController extends AbstractController
+{
+    #[Route('/tests/{id}/submissions/new', name: 'app_submission_new', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
+    public function new(Request $request, Test $test, EntityManagerInterface $em): Response
+    {
+        $submission = (new Submission())->setTest($test);
+        $form = $this->createForm(SubmissionType::class, $submission);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $test->addSubmission($submission);
+            $em->persist($submission);
+            $em->flush();
+
+            return $this->redirectToRoute('app_test_show', ['id' => $test->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('assessment/submission/form.html.twig', ['test' => $test, 'submission' => $submission, 'form' => $form]);
+    }
+
+    #[Route('/submissions/{id}/edit', name: 'app_submission_edit', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
+    public function edit(Request $request, Submission $submission, EntityManagerInterface $em): Response
+    {
+        $form = $this->createForm(SubmissionType::class, $submission);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $em->flush();
+
+            return $this->redirectToRoute('app_test_show', ['id' => $submission->getTest()->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('assessment/submission/form.html.twig', ['test' => $submission->getTest(), 'submission' => $submission, 'form' => $form]);
+    }
+
+    #[Route('/submissions/{id}', name: 'app_submission_delete', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function delete(Request $request, Submission $submission, EntityManagerInterface $em): Response
+    {
+        $test = $submission->getTest();
+
+        if ($this->isCsrfTokenValid('delete'.$submission->getId(), $request->getPayload()->getString('_token'))) {
+            $test->removeSubmission($submission);
+            $em->remove($submission);
+            $em->flush();
+        }
+
+        return $this->redirectToRoute('app_test_show', ['id' => $test->getId()], Response::HTTP_SEE_OTHER);
+    }
+}
