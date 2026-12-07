@@ -55,3 +55,11 @@ lesson:
     content: Contenu
     course: Cours
     back_to_course: Retour au cours
+
+ai_question:
+    status:
+        pending: En attente
+        running: En cours
+        succeeded: Répondue
+        refused: Refusée par le fournisseur
+        failed: Échec
