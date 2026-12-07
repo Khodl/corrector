@@ -8,9 +8,7 @@ use App\Entity\Assessment\Test;
 use App\Form\Assessment\SubmissionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormInterface;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+use App\File\FileContentMissingException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -33,7 +31,6 @@ final class SubmissionController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $test->addSubmission($submission);
             $em->persist($submission);
-            $this->attachUploads($form, $submission);
             $em->flush();
 
             return $this->redirectToRoute('app_test_show', ['id' => $test->getId()], Response::HTTP_SEE_OTHER);
@@ -49,7 +46,6 @@ final class SubmissionController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->attachUploads($form, $submission);
             $em->flush();
 
             return $this->redirectToRoute('app_test_show', ['id' => $submission->getTest()->getId()], Response::HTTP_SEE_OTHER);
@@ -76,17 +72,22 @@ final class SubmissionController extends AbstractController
     public function downloadFile(Submission $submission, string $fileId): Response
     {
         $file = $submission->findFile($fileId) ?? throw $this->createNotFoundException();
-        $path = $this->files->localPath($file);
-        if (!is_file($path)) {
-            throw $this->createNotFoundException(\sprintf('The content of "%s" is missing from the file store.', $file->getOriginalName()));
+        try {
+            $content = $this->files->read($file);
+        } catch (FileContentMissingException $e) {
+            throw $this->createNotFoundException($e->getMessage(), $e);
         }
 
-        $response = new BinaryFileResponse($path);
-        $response->headers->set('Content-Type', (string) $file->getMimeType());
+        $response = new Response($content, Response::HTTP_OK, ['Content-Type' => (string) $file->getMimeType()]);
         // Inline for PDFs and images (read in the browser), attachment otherwise; never run as HTML.
         $inline = 'application/pdf' === $file->getMimeType() || \in_array($file->getMimeType(), ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true);
-        $response->setContentDisposition($inline ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT, (string) $file->getOriginalName(), 'file');
+        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
+            $inline ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+            (string) $file->getOriginalName(),
+            'file',
+        ));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->setPrivate();
 
         return $response;
     }
@@ -103,12 +104,4 @@ final class SubmissionController extends AbstractController
         return $this->redirectToRoute('app_submission_edit', ['id' => $submission->getId()], Response::HTTP_SEE_OTHER);
     }
 
-    private function attachUploads(FormInterface $form, Submission $submission): void
-    {
-        /** @var list<UploadedFile> $uploads */
-        $uploads = $form->get('newFiles')->getData() ?? [];
-        foreach ($uploads as $upload) {
-            $this->files->attachUpload($submission, $upload);
-        }
-    }
 }

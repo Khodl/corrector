@@ -25,7 +25,8 @@ use Faker\Generator;
  * and no submissions, a test with instructions but no grading instructions, submissions without content,
  * students who handed nothing in, students with submissions for several tests, group submissions (pairs,
  * a group of three, a student alone in one test and in a group in another), graded submissions with every
- * section scored, a submission partly scored, submissions with notes and with files (PDF, PHP, image).
+ * section scored, a submission partly scored, submissions with notes and with files (PDF, PHP, image),
+ * tests accepting one file (the default) or three, a submission using two of its three.
  */
 class AssessmentFixtures extends Fixture implements DependentFixtureInterface
 {
@@ -67,6 +68,7 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
         $final = (new Test())
             ->setTitle('Évaluation finale — PHP & bases de données')
             ->setInstructions("Projet en binôme : une mini-application de gestion de bibliothèque.\nRendre le schéma SQL (PDF) et le code PHP.")
+            ->setMaxFiles(3)
             ->addLesson($php[\count($php) - 1])
             ->addLesson($databases[0]);
         $this->scale($final, ['Modèle de données' => 8, 'Requêtes SQL' => 5, 'Code PHP' => 5, 'Soutenance orale' => 2]);

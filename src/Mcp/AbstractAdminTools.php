@@ -3,7 +3,7 @@
 namespace App\Mcp;
 
 use App\Assessment\GradeScale;
-use App\Entity\Ai\StoredFile;
+use App\Entity\File\StoredFile;
 use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
 use App\Entity\Assessment\Test;
@@ -186,6 +186,7 @@ abstract class AbstractAdminTools
             'lessonCount' => $test->getLessons()->count(),
             'submissionCount' => $test->countSubmissions(),
             'toGradeCount' => $test->countSubmissions(SubmissionStatus::ToGrade),
+            'maxFiles' => $test->getMaxFiles(),
             'gradingSectionCount' => $test->getGradingSections()->count(),
             'totalWeight' => $test->getTotalWeight(),
         ];
@@ -210,6 +211,7 @@ abstract class AbstractAdminTools
             'name' => $file->getOriginalName(),
             'mimeType' => $file->getMimeType(),
             'size' => $file->getSize(),
+            'hasContent' => $file->hasContent(),
         ];
     }
 
@@ -226,6 +228,7 @@ abstract class AbstractAdminTools
             'hasContent' => null !== $submission->getContent(),
             'hasNotes' => null !== $submission->getNotes(),
             'fileCount' => $submission->getFiles()->count(),
+            'maxFiles' => $submission->getMaxFiles(),
             'totalPoints' => $submission->getTotalPoints(),
             'totalWeight' => $submission->getTest()?->getTotalWeight(),
             // points / total × (max − min) + min, rounded (quarter points); null until every section is scored.

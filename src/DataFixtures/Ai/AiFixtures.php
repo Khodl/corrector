@@ -5,12 +5,12 @@ namespace App\DataFixtures\Ai;
 use App\Ai\AiAnswer;
 use App\Ai\Anthropic\AnthropicPricing;
 use App\Ai\Anthropic\AnthropicProvider;
-use App\Ai\Storage\StoredFileManager;
+use App\File\FileStorage;
 use App\DataFixtures\Course\CourseFixtures;
 use App\DataFixtures\SeededFaker;
 use App\Entity\Ai\Question;
 use App\Entity\Ai\RemoteFile;
-use App\Entity\Ai\StoredFile;
+use App\Entity\File\StoredFile;
 use App\Entity\Course\Course;
 use App\Enum\Ai\QuestionStatus;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -19,7 +19,7 @@ use Doctrine\Persistence\ObjectManager;
 use Faker\Generator;
 
 /**
- * Files in the local bucket, their copies on the provider, and questions in every status
+ * Files stored in the database, their copies on the provider, and questions in every status
  * (Faker, seeded). No external call is made: answers are written as a provider would return them.
  */
 class AiFixtures extends Fixture implements DependentFixtureInterface
@@ -29,7 +29,7 @@ class AiFixtures extends Fixture implements DependentFixtureInterface
     /** 1×1 transparent PNG. */
     private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-    public function __construct(private readonly StoredFileManager $fileManager)
+    public function __construct(private readonly FileStorage $fileStorage)
     {
     }
 
@@ -41,23 +41,29 @@ class AiFixtures extends Fixture implements DependentFixtureInterface
         $course = $this->getReference(CourseFixtures::courseReference(0), Course::class);
 
         // --- Files -------------------------------------------------------------------------
-        $instructions = $this->fileManager->importContent(
+        $instructions = $this->fileStorage->storeContent(
             "# Consigne du TP n°3 — Les tableaux en PHP\n\n".$fr->realText(600)."\n\n- Barème : 20 points\n- Durée : 2 h\n",
             'consigne-tp3-tableaux.md',
         );
-        $studentWork = $this->fileManager->importContent(
+        $studentWork = $this->fileStorage->storeContent(
             "Élève : ".$fr->name()."\n\n<?php\n\$notes = [12, 15.5, 9];\necho array_sum(\$notes) / count(\$notes);\n\n".$fr->realText(400),
             'copie-élève-tp3.txt',
         );
-        $grades = $this->fileManager->importContent(
+        $grades = $this->fileStorage->storeContent(
             "last_name;first_name;grade\n".implode("\n", array_map(
                 static fn () => \sprintf('%s;%s;%.1f', $en->lastName(), $en->firstName(), $en->randomFloat(1, 4, 20)),
                 range(1, 8),
             ))."\n",
             'midterm-grades.csv',
         );
-        $diagram = $this->fileManager->importContent((string) base64_decode(self::PNG, true), 'schéma-réseau.png');
-        $this->fileManager->importContent($en->realText(300), 'never-sent.txt'); // Edge case: never uploaded.
+        $diagram = $this->fileStorage->storeContent((string) base64_decode(self::PNG, true), 'schéma-réseau.png');
+        $this->fileStorage->storeContent($en->realText(300), 'never-sent.txt'); // Edge case: never uploaded.
+        // Edge case: a file whose bytes were lost before files moved to the database (no content).
+        $manager->persist((new StoredFile())
+            ->setOriginalName('copie-perdue — lost.pdf')
+            ->setMimeType('application/pdf')
+            ->setSize(48213)
+            ->setSha256(hash('sha256', 'contenu perdu / lost content')));
 
         $now = new \DateTimeImmutable('2026-12-01 09:00:00');
         // Expired copy + current copy, a copy kept until deleted, and a deleted copy.

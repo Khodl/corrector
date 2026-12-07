@@ -1,6 +1,10 @@
 submission:
     already_exists: 'Already handed in a submission for this test: {{ students }}.'
     students_required: Choose at least one student.
+    too_many_files: 'This test accepts {{ max }} file(s) per submission, not {{ count }}.'
+
+test:
+    max_files_below_submissions: '{{ students }} already handed in {{ count }} files: remove some first.'
 
 section_score:
     negative: Points cannot be negative.

@@ -11,6 +11,7 @@
         {{ form_row(form.title) }}
         {{ form_row(form.instructions) }}
         {{ form_row(form.gradingInstructions) }}
+        {{ form_row(form.maxFiles) }}
 
         <fieldset data-controller="form-collection"
                   data-form-collection-prototype-value="{{ form_widget(form.gradingSections.vars.prototype)|e('html_attr') }}"

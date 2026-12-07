@@ -65,6 +65,9 @@ test:
     instructions: Consignes pour les élèves
     instructions_help: Ce qu'il faut faire, durée, documents autorisés…
     no_instructions: Pas encore de consignes.
+    max_files: Fichiers par rendu
+    max_files_help: Combien de fichiers un rendu peut contenir (1 à 20).
+    max_files_show: "{1} Un fichier par rendu.|]1,Inf[ Jusqu'à %count% fichiers par rendu."
     grading_instructions: Consignes de correction
     grading_instructions_help: Comment corriger — réponses attendues, points à vérifier. Non montrées aux élèves.
     no_grading_instructions: Pas encore de consignes de correction.
@@ -94,8 +97,9 @@ submission:
     files: Fichiers
     no_files: Aucun fichier.
     add_files: Ajouter des fichiers
-    add_files_help: PDF, images, code source… 10 Mo maximum par fichier.
+    add_files_help: "PDF, images, code source… 10 Mo maximum par fichier, %max% fichier(s) en tout pour ce test."
     remove_file: Retirer
+    file_content_missing: contenu manquant — renvoyez le fichier
     grade_pending: il manque des points dans certaines parties
     back_to_test: Retour au test
 

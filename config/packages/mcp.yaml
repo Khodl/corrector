@@ -14,7 +14,8 @@ mcp:
                 The final grade is computed by the app once every section is scored: points / total × (max − min) + min,
                 on a scale of min to max (1 to 6), rounded to the nearest quarter point. Never compute or send the grade
                 yourself: give the points.
-                A submission can have files (add_submission_file, read with get_submission_file) and the teacher's notes.
+                A submission can have files, as many as its test accepts (maxFiles, 1 by default): attach one or several with
+                add_submission_files, read one with get_submission_file. It also has the teacher's notes.
                 Every id is a UUID: find them with the list_* and get_* tools before updating or deleting.
                 Content is in French and English, often mixed: keep accents and never translate it unless asked.
                 In update_* tools, an omitted field keeps its value and "" clears an optional text.

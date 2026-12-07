@@ -2,6 +2,7 @@
 
 namespace App\Entity\Ai;
 
+use App\Entity\File\StoredFile;
 use App\Ai\AiAnswer;
 use App\Entity\Trait\TimestampableTrait;
 use App\Entity\Trait\UuidTrait;

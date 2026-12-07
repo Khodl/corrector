@@ -1,17 +1,20 @@
 <?php
 
-namespace App\Entity\Ai;
+namespace App\Entity\File;
 
+use App\Entity\Ai\RemoteFile;
 use App\Entity\Trait\TimestampableTrait;
 use App\Entity\Trait\UuidTrait;
-use App\Repository\Ai\StoredFileRepository;
+use App\Repository\File\StoredFileRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A file kept in the local bucket (var/ai/files), identified by its content hash:
- * the same content is stored once, whatever its name.
+ * A file stored in the database, reusable by any entity (link it with a ManyToMany or a ManyToOne):
+ * submissions, AI questions… Identified by its content hash: the same content is stored once, whatever its name.
+ *
+ * The bytes live in StoredFileContent, loaded only when read (FileStorage::read()), so listing files stays light.
  */
 #[ORM\Entity(repositoryClass: StoredFileRepository::class)]
 class StoredFile
@@ -32,9 +35,10 @@ class StoredFile
     #[ORM\Column(length: 64, unique: true)]
     private ?string $sha256 = null;
 
-    /** Path relative to the bucket root. */
-    #[ORM\Column(length: 255)]
-    private ?string $storagePath = null;
+    /** The bytes; null only for a file whose content was lost before it moved to the database. */
+    #[ORM\OneToOne(targetEntity: StoredFileContent::class, cascade: ['persist', 'remove'], orphanRemoval: true, fetch: 'LAZY')]
+    #[ORM\JoinColumn(unique: true, nullable: true, onDelete: 'SET NULL')]
+    private ?StoredFileContent $content = null;
 
     /**
      * Copies of this file sent to external providers.
@@ -98,16 +102,27 @@ class StoredFile
         return $this;
     }
 
-    public function getStoragePath(): ?string
+    public function getContent(): ?StoredFileContent
     {
-        return $this->storagePath;
+        return $this->content;
     }
 
-    public function setStoragePath(string $storagePath): static
+    public function setContent(?StoredFileContent $content): static
     {
-        $this->storagePath = $storagePath;
+        $this->content = $content;
 
         return $this;
+    }
+
+    public function hasContent(): bool
+    {
+        return null !== $this->content;
+    }
+
+    /** "copie.pdf (application/pdf, 12 Ko)"-style size, in kilobytes rounded up. */
+    public function getSizeInKb(): int
+    {
+        return (int) ceil(((int) $this->size) / 1024);
     }
 
     /**

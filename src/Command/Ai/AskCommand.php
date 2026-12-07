@@ -4,7 +4,7 @@ namespace App\Command\Ai;
 
 use App\Ai\AiProviderException;
 use App\Ai\QuestionRunner;
-use App\Ai\Storage\StoredFileManager;
+use App\File\FileStorage;
 use App\Enum\Ai\QuestionStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -20,7 +20,7 @@ final class AskCommand extends Command
 {
     public function __construct(
         private readonly QuestionRunner $runner,
-        private readonly StoredFileManager $fileManager,
+        private readonly FileStorage $fileStorage,
         private readonly EntityManagerInterface $entityManager,
     ) {
         parent::__construct();
@@ -48,7 +48,7 @@ final class AskCommand extends Command
 
         $files = [];
         foreach ($input->getOption('file') as $path) {
-            $files[] = $this->fileManager->import($path);
+            $files[] = $this->fileStorage->store($path);
         }
         $this->entityManager->flush();
 

@@ -42,12 +42,13 @@
     {{ form_end(form) }}
 
     {% if submission.id %}
-        <h2>{{ 'submission.files'|trans }} ({{ submission.files|length }})</h2>
+        <h2>{{ 'submission.files'|trans }} ({{ submission.files|length }} / {{ submission.maxFiles }})</h2>
         <ul>
             {% for file in submission.files %}
                 <li>
                     <a href="{{ path('app_submission_file', {id: submission.id, fileId: file.id}) }}">{{ file.originalName }}</a>
-                    <small>({{ file.mimeType }}, {{ (file.size / 1024)|round(0, 'ceil') }} Ko)</small>
+                    <small>({{ file.mimeType }}, {{ file.sizeInKb }} Ko)</small>
+                    {% if not file.hasContent %}<strong>{{ 'submission.file_content_missing'|trans }}</strong>{% endif %}
                     <form method="post" action="{{ path('app_submission_file_remove', {id: submission.id, fileId: file.id}) }}" onsubmit="return confirm('{{ 'action.delete_confirm'|trans|e('js') }}');" style="display:inline">
                         <input type="hidden" name="_token" value="{{ csrf_token('remove-file' ~ file.id) }}">
                         <button>{{ 'submission.remove_file'|trans }}</button>

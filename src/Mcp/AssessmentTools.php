@@ -3,6 +3,7 @@
 namespace App\Mcp;
 
 use App\Assessment\SubmissionFiles;
+use App\File\FileContentMissingException;
 use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
 use App\Entity\Assessment\Test;
@@ -86,6 +87,7 @@ final class AssessmentTools extends AbstractAdminTools
      * @param string|null                                $gradingInstructions How to correct it (expected answers, what to check…); not for the students
      * @param list<string>                               $lessonIds           Ids of the lessons the test covers
      * @param list<array{title: string, weight: float}> $gradingSections     Grading scale ("barème"), in order: each section and the points it is worth
+     * @param int                                        $maxFiles            How many files a submission can contain (1 to 20)
      *
      * @return array<string, mixed>
      */
@@ -96,10 +98,12 @@ final class AssessmentTools extends AbstractAdminTools
         ?string $gradingInstructions = null,
         #[Schema(items: ['type' => 'string'])] array $lessonIds = [],
         #[Schema(items: self::SECTION_SCHEMA)] array $gradingSections = [],
+        int $maxFiles = 1,
     ): array {
         $em = $this->em();
         $test = (new Test())
             ->setTitle($title)
+            ->setMaxFiles($maxFiles)
             ->setInstructions(self::clearable($instructions, null))
             ->setGradingInstructions(self::clearable($gradingInstructions, null));
         foreach ($this->findAll($em, Lesson::class, $lessonIds) as $lesson) {
@@ -138,6 +142,7 @@ final class AssessmentTools extends AbstractAdminTools
      * @param string|null       $instructions        New instructions for the students, or "" to clear them
      * @param string|null       $gradingInstructions New grading instructions, or "" to clear them
      * @param list<string>|null $lessonIds           Ids of all the lessons the test covers
+     * @param int|null          $maxFiles            How many files a submission can contain (1 to 20); not below the files already handed in
      *
      * @return array<string, mixed>
      */
@@ -148,11 +153,15 @@ final class AssessmentTools extends AbstractAdminTools
         ?string $instructions = null,
         ?string $gradingInstructions = null,
         #[Schema(items: ['type' => 'string'])] ?array $lessonIds = null,
+        ?int $maxFiles = null,
     ): array {
         $em = $this->em();
         $test = $this->find($em, Test::class, $id);
         if (null !== $title) {
             $test->setTitle($title);
+        }
+        if (null !== $maxFiles) {
+            $test->setMaxFiles($maxFiles);
         }
         $test->setInstructions(self::clearable($instructions, $test->getInstructions()));
         $test->setGradingInstructions(self::clearable($gradingInstructions, $test->getGradingInstructions()));
@@ -436,43 +445,82 @@ final class AssessmentTools extends AbstractAdminTools
     }
 
     /**
-     * Uploads a file handed in for a submission (PDF, image, source code…), 10 MB at most.
-     * Give either "text" (for a text file: code, Markdown, CSV…) or "base64" (for any file), not both.
+     * Attaches one or several files to a submission (PDF, image, source code…), 10 MB at most each. A test accepts
+     * a limited number of files per submission (maxFiles, see get_test; 1 by default): the call is refused, and
+     * nothing is stored, when the files would go over it. With replaceExisting, the current files are removed first.
+     * Give each file's content either as "text" (for a text file: code, Markdown, CSV…) or as "base64" (any file).
      *
-     * @param string      $submissionId Submission id
-     * @param string      $fileName     File name with its extension, e.g. "copie-dupre.pdf" or "index.php"
-     * @param string|null $text         Content of a text file, as is
-     * @param string|null $base64       Content of the file, base64-encoded (a "data:…;base64," prefix is accepted)
-     * @param string|null $mimeType     MIME type; guessed from the content and the extension when omitted
+     * @param string                                                                                      $submissionId    Submission id
+     * @param list<array{fileName: string, text?: string|null, base64?: string|null, mimeType?: string|null}> $files           Files to attach (at least one)
+     * @param bool                                                                                        $replaceExisting Remove the submission's current files first
      *
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'add_submission_file')]
-    public function addSubmissionFile(string $submissionId, string $fileName, ?string $text = null, ?string $base64 = null, ?string $mimeType = null): array
-    {
-        if ((null === $text) === (null === $base64)) {
-            throw new ToolCallException('Give the content either as "text" or as "base64", not both.');
+    #[McpTool(name: 'add_submission_files')]
+    public function addSubmissionFiles(
+        string $submissionId,
+        #[Schema(minItems: 1, items: [
+            'type' => 'object',
+            'properties' => [
+                'fileName' => ['type' => 'string', 'description' => 'File name with its extension, e.g. "copie-dupre.pdf" or "index.php"'],
+                'text' => ['type' => ['string', 'null'], 'description' => 'Content of a text file, as is'],
+                'base64' => ['type' => ['string', 'null'], 'description' => 'Content of the file, base64-encoded (a "data:…;base64," prefix is accepted)'],
+                'mimeType' => ['type' => ['string', 'null'], 'description' => 'MIME type; guessed from the content and the extension when omitted'],
+            ],
+            'required' => ['fileName'],
+        ])]
+        array $files,
+        bool $replaceExisting = false,
+    ): array {
+        if ([] === $files) {
+            throw new ToolCallException('Give at least one file.');
         }
-        if (null !== $base64) {
-            $base64 = (string) preg_replace('/^data:[^,]*;base64,/', '', trim($base64));
-            $content = base64_decode((string) preg_replace('/\s+/', '', $base64), true);
-            if (false === $content) {
-                throw new ToolCallException('"base64" is not valid base64.');
+        // Everything is decoded and checked before anything is stored: all the files, or none.
+        $decoded = [];
+        foreach ($files as $i => $item) {
+            $text = \is_array($item) ? ($item['text'] ?? null) : null;
+            $base64 = \is_array($item) ? ($item['base64'] ?? null) : null;
+            if (!\is_array($item) || !isset($item['fileName']) || !\is_string($item['fileName']) || (null === $text) === (null === $base64)) {
+                throw new ToolCallException(\sprintf('files[%d] needs a "fileName" and its content as "text" or as "base64", not both.', $i));
             }
-        } else {
-            $content = (string) $text;
+            if (null !== $base64) {
+                $content = base64_decode((string) preg_replace(['/^data:[^,]*;base64,/', '/\s+/'], '', trim((string) $base64)), true);
+                if (false === $content) {
+                    throw new ToolCallException(\sprintf('files[%d] ("%s"): "base64" is not valid base64.', $i, $item['fileName']));
+                }
+            } else {
+                $content = (string) $text;
+            }
+            $decoded[] = [$content, $item['fileName'], self::clearable(\is_string($item['mimeType'] ?? null) ? $item['mimeType'] : null, null)];
         }
 
         $em = $this->em();
         $submission = $this->find($em, Submission::class, $submissionId);
+        $removed = [];
         try {
-            $file = $this->submissionFiles->attachContent($submission, $content, $fileName, self::clearable($mimeType, null));
+            $this->submissionFiles->checkRoomFor($submission, \count($decoded), $replaceExisting ? $submission->getFiles()->count() : 0);
+            if ($replaceExisting) {
+                foreach ($submission->getFiles()->toArray() as $file) {
+                    $removed[] = $file->getOriginalName();
+                    $submission->removeFile($file);
+                }
+            }
+            $added = [];
+            foreach ($decoded as [$content, $fileName, $mimeType]) {
+                $added[] = $this->submissionFiles->attachContent($submission, $content, $fileName, $mimeType);
+            }
         } catch (\InvalidArgumentException $e) {
             throw new ToolCallException($e->getMessage());
         }
-        $em->flush();
+        $this->save($em, $submission);
 
-        return self::fileSummary($file) + ['submissionId' => $submissionId, 'fileCount' => $submission->getFiles()->count()];
+        return [
+            'submissionId' => $submissionId,
+            'added' => array_map(self::fileSummary(...), $added),
+            'removed' => $removed,
+            'fileCount' => $submission->getFiles()->count(),
+            'maxFiles' => $submission->getMaxFiles(),
+        ];
     }
 
     /**
@@ -489,10 +537,10 @@ final class AssessmentTools extends AbstractAdminTools
     {
         $submission = $this->find($this->em(), Submission::class, $submissionId);
         $file = $submission->findFile($fileId) ?? throw new ToolCallException(\sprintf('The submission has no file with id %s.', $fileId));
-        $path = $this->submissionFiles->localPath($file);
-        $data = is_file($path) ? file_get_contents($path) : false;
-        if (false === $data) {
-            throw new ToolCallException(\sprintf('The content of "%s" is missing from the file store.', $file->getOriginalName()));
+        try {
+            $data = $this->submissionFiles->read($file);
+        } catch (FileContentMissingException $e) {
+            throw new ToolCallException($e->getMessage());
         }
 
         $mimeType = (string) $file->getMimeType();
@@ -512,7 +560,7 @@ final class AssessmentTools extends AbstractAdminTools
     }
 
     /**
-     * Removes a file from a submission. The content stays in the file store (it may be used elsewhere).
+     * Removes a file from a submission. The content stays in the database (it may be used elsewhere).
      *
      * @param string $submissionId Submission id
      * @param string $fileId       File id (see get_submission)

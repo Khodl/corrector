@@ -2,7 +2,7 @@
 
 namespace App\Entity\Assessment;
 
-use App\Entity\Ai\StoredFile;
+use App\Entity\File\StoredFile;
 use App\Entity\School\Student;
 use App\Entity\Trait\TimestampableTrait;
 use App\Entity\Trait\UuidTrait;
@@ -151,6 +151,25 @@ class Submission
         $this->files->removeElement($file);
 
         return $this;
+    }
+
+    /** Files the submission can contain, as set on its test (1 without test). */
+    public function getMaxFiles(): int
+    {
+        return $this->test?->getMaxFiles() ?? 1;
+    }
+
+    /** No more files than the test accepts. */
+    #[Assert\Callback]
+    public function validateFileCount(ExecutionContextInterface $context): void
+    {
+        if ($this->files->count() > $this->getMaxFiles()) {
+            $context->buildViolation('submission.too_many_files')
+                ->setParameter('{{ max }}', (string) $this->getMaxFiles())
+                ->setParameter('{{ count }}', (string) $this->files->count())
+                ->atPath('files')
+                ->addViolation();
+        }
     }
 
     public function findFile(string $id): ?StoredFile

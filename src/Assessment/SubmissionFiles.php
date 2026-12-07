@@ -2,58 +2,91 @@
 
 namespace App\Assessment;
 
-use App\Ai\Storage\StoredFileManager;
-use App\Entity\Ai\StoredFile;
 use App\Entity\Assessment\Submission;
+use App\Entity\File\StoredFile;
+use App\File\FileStorage;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Attaches handed-in files to submissions. Files go to the content-addressed store shared with the AI calls,
- * so the same content is kept once and can later be sent to a provider for grading.
+ * Attaches handed-in files to submissions, within the number of files the test accepts (Test::getMaxFiles()).
+ * Files go to the database file storage, shared with the AI calls.
  */
 class SubmissionFiles
 {
-    public const MAX_SIZE = 10 * 1024 * 1024;
-
-    public function __construct(private readonly StoredFileManager $fileManager)
+    public function __construct(private readonly FileStorage $fileStorage)
     {
+    }
+
+    /** How many more files the submission can take. */
+    public function remainingSlots(Submission $submission): int
+    {
+        return max(0, $submission->getMaxFiles() - $submission->getFiles()->count());
     }
 
     /**
      * Attaches in-memory content (text, or decoded base64). Not flushed.
      *
-     * @throws \InvalidArgumentException when the file is empty, too large or badly named
+     * @throws \InvalidArgumentException when the test accepts no more files, or the file is empty, too large or badly named
      */
     public function attachContent(Submission $submission, string $content, string $fileName, ?string $mimeType = null): StoredFile
     {
         $fileName = self::checkName($fileName);
-        self::checkSize(\strlen($content), $fileName);
+        $file = $this->fileStorage->storeContent($content, $fileName, $mimeType);
 
-        $file = $this->fileManager->importContent($content, $fileName, $mimeType);
-        $submission->addFile($file);
-
-        return $file;
+        return $this->attach($submission, $file);
     }
 
     /**
      * Attaches a file uploaded through a form. Not flushed.
      *
-     * @throws \InvalidArgumentException when the file is empty or too large
+     * @throws \InvalidArgumentException when the test accepts no more files, or the file is empty or too large
      */
     public function attachUpload(Submission $submission, UploadedFile $upload): StoredFile
     {
         $fileName = self::checkName($upload->getClientOriginalName());
-        self::checkSize((int) $upload->getSize(), $fileName);
+        $file = $this->fileStorage->store($upload->getPathname(), $fileName);
 
-        $file = $this->fileManager->import($upload->getPathname(), $fileName);
-        $submission->addFile($file);
-
-        return $file;
+        return $this->attach($submission, $file);
     }
 
-    public function localPath(StoredFile $file): string
+    /**
+     * Fails when the submission cannot take $count more files (after removing $removing of its current ones).
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function checkRoomFor(Submission $submission, int $count, int $removing = 0): void
     {
-        return $this->fileManager->localPath($file);
+        $max = $submission->getMaxFiles();
+        $after = $submission->getFiles()->count() - $removing + $count;
+        if ($after > $max) {
+            throw new \InvalidArgumentException(\sprintf(
+                'The test "%s" accepts %d file%s per submission; this one has %d and %d would be added. Remove files first, or replace them.',
+                $submission->getTest()?->getTitle(),
+                $max,
+                1 === $max ? '' : 's',
+                $submission->getFiles()->count() - $removing,
+                $count,
+            ));
+        }
+    }
+
+    /**
+     * @throws \App\File\FileContentMissingException
+     */
+    public function read(StoredFile $file): string
+    {
+        return $this->fileStorage->read($file);
+    }
+
+    private function attach(Submission $submission, StoredFile $file): StoredFile
+    {
+        // The same content attached twice counts once.
+        if (!$submission->getFiles()->contains($file)) {
+            $this->checkRoomFor($submission, 1);
+            $submission->addFile($file);
+        }
+
+        return $file;
     }
 
     /** Keeps the base name only: no directories. */
@@ -65,15 +98,5 @@ class SubmissionFiles
         }
 
         return $fileName;
-    }
-
-    private static function checkSize(int $size, string $fileName): void
-    {
-        if (0 === $size) {
-            throw new \InvalidArgumentException(\sprintf('The file "%s" is empty.', $fileName));
-        }
-        if ($size > self::MAX_SIZE) {
-            throw new \InvalidArgumentException(\sprintf('The file "%s" is larger than %d MB.', $fileName, self::MAX_SIZE / 1024 / 1024));
-        }
     }
 }

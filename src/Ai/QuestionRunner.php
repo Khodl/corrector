@@ -2,9 +2,9 @@
 
 namespace App\Ai;
 
-use App\Ai\Storage\StoredFileManager;
+use App\Ai\Storage\RemoteFileManager;
 use App\Entity\Ai\Question;
-use App\Entity\Ai\StoredFile;
+use App\Entity\File\StoredFile;
 use App\Enum\Ai\QuestionStatus;
 use App\Message\Ai\AnswerQuestion;
 use App\Repository\Ai\QuestionRepository;
@@ -28,7 +28,7 @@ class QuestionRunner
     public function __construct(
         #[AutowireLocator(AiProviderInterface::TAG, defaultIndexMethod: 'getName')]
         private readonly ServiceLocator $providers,
-        private readonly StoredFileManager $fileManager,
+        private readonly RemoteFileManager $remoteFiles,
         private readonly QuestionRepository $repository,
         private readonly EntityManagerInterface $entityManager,
         private readonly MessageBusInterface $bus,
@@ -124,7 +124,7 @@ class QuestionRunner
         try {
             $attachments = [];
             foreach ($question->getFiles() as $file) {
-                $remoteFile = $this->fileManager->ensureUploaded($file, $provider);
+                $remoteFile = $this->remoteFiles->ensureUploaded($file, $provider);
                 $this->entityManager->flush(); // Keep track of the upload even if the question fails.
                 $attachments[] = new AiAttachment((string) $remoteFile->getRemoteId(), (string) $file->getMimeType(), $file->getOriginalName());
             }

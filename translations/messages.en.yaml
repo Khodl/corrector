@@ -65,6 +65,9 @@ test:
     instructions: Instructions for the students
     instructions_help: What to do, duration, allowed documents…
     no_instructions: No instructions yet.
+    max_files: Files per submission
+    max_files_help: How many files a submission can contain (1 to 20).
+    max_files_show: "{1} One file per submission.|]1,Inf[ Up to %count% files per submission."
     grading_instructions: Grading instructions
     grading_instructions_help: How to correct it — expected answers, points to check. Not shown to the students.
     no_grading_instructions: No grading instructions yet.
@@ -94,8 +97,9 @@ submission:
     files: Files
     no_files: No files.
     add_files: Add files
-    add_files_help: PDF, images, source code… 10 MB at most per file.
+    add_files_help: "PDF, images, source code… 10 MB at most per file, %max% file(s) in all for this test."
     remove_file: Remove
+    file_content_missing: content missing — upload it again
     grade_pending: every section needs its points
     back_to_test: Back to the test
 

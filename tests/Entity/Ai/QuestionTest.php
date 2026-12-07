@@ -5,7 +5,7 @@ namespace App\Tests\Entity\Ai;
 use App\Ai\AiAnswer;
 use App\Entity\Ai\Question;
 use App\Entity\Ai\RemoteFile;
-use App\Entity\Ai\StoredFile;
+use App\Entity\File\StoredFile;
 use App\Enum\Ai\QuestionStatus;
 use PHPUnit\Framework\TestCase;
 

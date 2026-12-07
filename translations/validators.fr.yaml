@@ -1,6 +1,10 @@
 submission:
     already_exists: 'Déjà un rendu pour ce test : {{ students }}.'
     students_required: Choisissez au moins un élève.
+    too_many_files: 'Ce test accepte {{ max }} fichier(s) par rendu, pas {{ count }}.'
+
+test:
+    max_files_below_submissions: '{{ students }} a déjà rendu {{ count }} fichiers : retirez-en d''abord.'
 
 section_score:
     negative: Les points ne peuvent pas être négatifs.

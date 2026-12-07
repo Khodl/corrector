@@ -33,6 +33,11 @@ class Test
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $instructions = null;
 
+    /** How many files a submission can contain (the students' copies, code, screenshots…). */
+    #[ORM\Column(options: ['default' => 1])]
+    #[Assert\Range(min: 1, max: 20)]
+    private int $maxFiles = 1;
+
     /** How to correct it: expected answers, grading scale, points to check… Not shown to the students. */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $gradingInstructions = null;
@@ -88,6 +93,18 @@ class Test
     public function setInstructions(?string $instructions): static
     {
         $this->instructions = $instructions;
+
+        return $this;
+    }
+
+    public function getMaxFiles(): int
+    {
+        return $this->maxFiles;
+    }
+
+    public function setMaxFiles(int $maxFiles): static
+    {
+        $this->maxFiles = $maxFiles;
 
         return $this;
     }
@@ -201,6 +218,21 @@ class Test
         }
 
         return $total;
+    }
+
+    /** The limit of files cannot go below the files a submission already has. */
+    #[Assert\Callback]
+    public function validateMaxFilesAgainstSubmissions(ExecutionContextInterface $context): void
+    {
+        foreach ($this->submissions as $submission) {
+            if ($submission->getFiles()->count() > $this->maxFiles) {
+                $context->buildViolation('test.max_files_below_submissions')
+                    ->setParameter('{{ students }}', $submission->getStudentNames())
+                    ->setParameter('{{ count }}', (string) $submission->getFiles()->count())
+                    ->atPath('maxFiles')
+                    ->addViolation();
+            }
+        }
     }
 
     /** A section's weight cannot go below the points a submission already has in it. */

@@ -16,6 +16,8 @@
         <p><em>{{ 'test.no_instructions'|trans }}</em></p>
     {% endif %}
 
+    <p>{{ 'test.max_files_show'|trans({'%count%': test.maxFiles}) }}</p>
+
     <h2>{{ 'test.grading_instructions'|trans }}</h2>
     {% if test.gradingInstructions %}
         <p>{{ test.gradingInstructions|nl2br }}</p>

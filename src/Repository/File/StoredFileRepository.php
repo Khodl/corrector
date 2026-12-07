@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Repository\Ai;
+namespace App\Repository\File;
 
-use App\Entity\Ai\StoredFile;
+use App\Entity\File\StoredFile;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 

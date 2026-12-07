@@ -7,8 +7,6 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
-    # Local bucket of the files sent to AI providers (content-addressed).
-    app.ai.bucket_dir: '%kernel.project_dir%/var/ai/files'
 
 services:
     # default configuration for services in *this* file

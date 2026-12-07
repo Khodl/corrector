@@ -3,6 +3,7 @@
 namespace App\Form\Assessment;
 
 use App\Assessment\SubmissionFiles;
+use App\File\FileStorage;
 use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
 use App\Entity\School\Student;
@@ -16,13 +17,19 @@ use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 
 class SubmissionType extends AbstractType
 {
+    public function __construct(private readonly SubmissionFiles $submissionFiles)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         /** @var Submission $submission */
@@ -62,10 +69,11 @@ class SubmissionType extends AbstractType
             ->add('newFiles', FileType::class, [
                 'label' => 'submission.add_files',
                 'help' => 'submission.add_files_help',
+                'help_translation_parameters' => ['%max%' => $submission->getMaxFiles()],
                 'mapped' => false,
                 'multiple' => true,
                 'required' => false,
-                'constraints' => [new Assert\All([new Assert\File(maxSize: SubmissionFiles::MAX_SIZE)])],
+                'constraints' => [new Assert\All([new Assert\File(maxSize: FileStorage::MAX_SIZE)])],
             ])
             ->add('notes', TextareaType::class, [
                 'label' => 'submission.notes',
@@ -89,10 +97,21 @@ class SubmissionType extends AbstractType
             ]);
         }
 
-        // The points are copied to the submission before validation.
+        // The points and the new files go to the submission before validation (which checks the number of files).
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
             /** @var Submission $submission */
             $submission = $event->getData();
+            $filesField = $event->getForm()->get('newFiles');
+            /** @var list<UploadedFile> $uploads */
+            $uploads = array_filter((array) $filesField->getData(), fn ($u) => $u instanceof UploadedFile && $u->isValid());
+            try {
+                $this->submissionFiles->checkRoomFor($submission, \count($uploads));
+                foreach ($uploads as $upload) {
+                    $this->submissionFiles->attachUpload($submission, $upload);
+                }
+            } catch (\InvalidArgumentException $e) {
+                $filesField->addError(new FormError($e->getMessage()));
+            }
             foreach ($submission->getTest()?->getGradingSections() ?? [] as $section) {
                 $field = $event->getForm()->get(self::scoreField($section));
                 $points = $field->getData();
