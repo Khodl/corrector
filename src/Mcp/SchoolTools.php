@@ -231,7 +231,7 @@ final class SchoolTools extends AbstractAdminTools
         $submissions = $repository->findByStudent($student);
 
         return self::studentSummary($student) + [
-            'submissions' => array_map(self::submissionSummary(...), $submissions),
+            'submissions' => array_map($this->submissionSummary(...), $submissions),
         ];
     }
 

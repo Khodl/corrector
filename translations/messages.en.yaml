@@ -62,7 +62,18 @@ test:
     edit: Edit test
     empty: No tests.
     title_field: Title
-    description: Description
+    instructions: Instructions for the students
+    instructions_help: What to do, duration, allowed documents…
+    no_instructions: No instructions yet.
+    grading_instructions: Grading instructions
+    grading_instructions_help: How to correct it — expected answers, points to check. Not shown to the students.
+    no_grading_instructions: No grading instructions yet.
+    grading_scale: Grading scale
+    grading_scale_help: Each section and the points it is worth, in order.
+    no_grading_scale: No grading scale yet.
+    total: Total
+    grade: Grade
+    grade_formula: "Grade = points / total × %range% + %min% (from %min% to %max%), rounded to the nearest %rounding%, once every section is scored."
     lessons: Lessons
     no_lessons: Not linked to any lesson.
     submissions: Submissions
@@ -78,7 +89,21 @@ submission:
     group: group
     status_field: Status
     content: Content
+    notes: Notes
+    notes_help: Your context — handed in late, done at home, oral complement…
+    files: Files
+    no_files: No files.
+    add_files: Add files
+    add_files_help: PDF, images, source code… 10 MB at most per file.
+    remove_file: Remove
+    grade_pending: every section needs its points
     back_to_test: Back to the test
+
+grading_section:
+    title: Section
+    weight: Points
+    add: Add a section
+    remove: Remove
 
 submission_status:
     to_grade: To grade

@@ -2,6 +2,8 @@
 
 namespace App\Form\Assessment;
 
+use App\Assessment\SubmissionFiles;
+use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
 use App\Entity\School\Student;
 use App\Enum\Assessment\SubmissionStatus;
@@ -10,9 +12,14 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints as Assert;
 
 class SubmissionType extends AbstractType
 {
@@ -51,7 +58,52 @@ class SubmissionType extends AbstractType
                 'choice_label' => fn (SubmissionStatus $s) => $s->label(),
                 'expanded' => true,
             ])
-            ->add('content', TextareaType::class, ['label' => 'submission.content', 'required' => false, 'attr' => ['rows' => 12]]);
+            ->add('content', TextareaType::class, ['label' => 'submission.content', 'required' => false, 'attr' => ['rows' => 12]])
+            ->add('newFiles', FileType::class, [
+                'label' => 'submission.add_files',
+                'help' => 'submission.add_files_help',
+                'mapped' => false,
+                'multiple' => true,
+                'required' => false,
+                'constraints' => [new Assert\All([new Assert\File(maxSize: SubmissionFiles::MAX_SIZE)])],
+            ])
+            ->add('notes', TextareaType::class, [
+                'label' => 'submission.notes',
+                'help' => 'submission.notes_help',
+                'required' => false,
+                'attr' => ['rows' => 4],
+            ]);
+
+        // One field per section of the grading scale: empty = not scored yet.
+        foreach ($submission->getTest()?->getGradingSections() ?? [] as $section) {
+            $builder->add(self::scoreField($section), NumberType::class, [
+                'label' => \sprintf('%s (/%s)', $section->getTitle(), $section->getWeight()),
+                'translation_domain' => false,
+                'mapped' => false,
+                'required' => false,
+                'scale' => 2,
+                'html5' => true,
+                'data' => $submission->getPoints($section),
+                // Checked by SectionScore (0 to the weight); the error shows at the top of the form, naming the section.
+                'attr' => ['min' => 0, 'max' => $section->getWeight(), 'step' => 0.25],
+            ]);
+        }
+
+        // The points are copied to the submission before validation.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            /** @var Submission $submission */
+            $submission = $event->getData();
+            foreach ($submission->getTest()?->getGradingSections() ?? [] as $section) {
+                $field = $event->getForm()->get(self::scoreField($section));
+                $points = $field->getData();
+                $submission->setPoints($section, null === $points ? null : (float) $points);
+            }
+        }, 10);
+    }
+
+    public static function scoreField(GradingSection $section): string
+    {
+        return 'score_'.$section->getId();
     }
 
     public function configureOptions(OptionsResolver $resolver): void

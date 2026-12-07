@@ -8,10 +8,56 @@
     <h1>{{ heading }}</h1>
     <p>{{ 'submission.test'|trans }} : <a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a></p>
 
+    {% if test.gradingInstructions %}
+        <details>
+            <summary>{{ 'test.grading_instructions'|trans }}</summary>
+            <p>{{ test.gradingInstructions|nl2br }}</p>
+        </details>
+    {% endif %}
+
     {{ form_start(form) }}
-        {{ form_widget(form) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.students) }}
+        {{ form_row(form.status) }}
+        {{ form_row(form.content) }}
+        {{ form_row(form.newFiles) }}
+        {{ form_row(form.notes) }}
+
+        {% if test.gradingSections is not empty %}
+            <fieldset>
+                <legend>{{ 'test.grading_scale'|trans }}</legend>
+                {{ form_rest(form) }}
+                {% if submission.id %}
+                    <p>
+                        {{ 'test.total'|trans }} : {{ submission.totalPoints is null ? '—' : submission.totalPoints|round(2) }} / {{ test.totalWeight|round(2) }}
+                        — {{ 'test.grade'|trans }} : <strong>{{ grade(submission) is null ? '—' : grade(submission)|round(2) }}</strong>
+                        {% if grade(submission) is null %}<small>({{ 'submission.grade_pending'|trans }})</small>{% endif %}
+                    </p>
+                {% endif %}
+            </fieldset>
+        {% endif %}
+
+        {{ form_rest(form) }}
         <button>{{ 'action.save'|trans }}</button>
     {{ form_end(form) }}
+
+    {% if submission.id %}
+        <h2>{{ 'submission.files'|trans }} ({{ submission.files|length }})</h2>
+        <ul>
+            {% for file in submission.files %}
+                <li>
+                    <a href="{{ path('app_submission_file', {id: submission.id, fileId: file.id}) }}">{{ file.originalName }}</a>
+                    <small>({{ file.mimeType }}, {{ (file.size / 1024)|round(0, 'ceil') }} Ko)</small>
+                    <form method="post" action="{{ path('app_submission_file_remove', {id: submission.id, fileId: file.id}) }}" onsubmit="return confirm('{{ 'action.delete_confirm'|trans|e('js') }}');" style="display:inline">
+                        <input type="hidden" name="_token" value="{{ csrf_token('remove-file' ~ file.id) }}">
+                        <button>{{ 'submission.remove_file'|trans }}</button>
+                    </form>
+                </li>
+            {% else %}
+                <li>{{ 'submission.no_files'|trans }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
 
     <p><a href="{{ path('app_test_show', {id: test.id}) }}">{{ 'submission.back_to_test'|trans }}</a></p>
 {% endblock %}

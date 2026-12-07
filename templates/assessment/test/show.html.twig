@@ -1,12 +1,55 @@
 {% extends 'base.html.twig' %}
 
+{# 6.0 → "6", 2.5 → "2.5", null → "—" #}
+{% macro points(value) %}{{ value is null ? '—' : value|round(2) }}{% endmacro %}
+
 {% block title %}{{ test.title }}{% endblock %}
 
 {% block body %}
+    {% import _self as m %}
     <h1>{{ test.title }}</h1>
 
-    {% if test.description %}
-        <p>{{ test.description|nl2br }}</p>
+    <h2>{{ 'test.instructions'|trans }}</h2>
+    {% if test.instructions %}
+        <p>{{ test.instructions|nl2br }}</p>
+    {% else %}
+        <p><em>{{ 'test.no_instructions'|trans }}</em></p>
+    {% endif %}
+
+    <h2>{{ 'test.grading_instructions'|trans }}</h2>
+    {% if test.gradingInstructions %}
+        <p>{{ test.gradingInstructions|nl2br }}</p>
+    {% else %}
+        <p><em>{{ 'test.no_grading_instructions'|trans }}</em></p>
+    {% endif %}
+
+    <h2>{{ 'test.grading_scale'|trans }}</h2>
+    {% if test.gradingSections is empty %}
+        <p><em>{{ 'test.no_grading_scale'|trans }}</em></p>
+    {% else %}
+        <p><small>{{ 'test.grade_formula'|trans({'%min%': grade_scale().min|round(2), '%max%': grade_scale().max|round(2), '%range%': (grade_scale().max - grade_scale().min)|round(2), '%rounding%': grade_scale().rounding}) }}</small></p>
+        <table>
+            <thead>
+                <tr>
+                    <th>{{ 'grading_section.title'|trans }}</th>
+                    <th>{{ 'grading_section.weight'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for section in test.gradingSections %}
+                <tr>
+                    <td>{{ section.title }}</td>
+                    <td>{{ m.points(section.weight) }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th>{{ 'test.total'|trans }}</th>
+                    <th>{{ m.points(test.totalWeight) }}</th>
+                </tr>
+            </tfoot>
+        </table>
     {% endif %}
 
     <h2>{{ 'test.lessons'|trans }} ({{ test.lessons|length }})</h2>
@@ -28,6 +71,15 @@
             <tr>
                 <th>{{ 'submission.students'|trans }}</th>
                 <th>{{ 'submission.status_field'|trans }}</th>
+                {% for section in test.gradingSections %}
+                    <th>{{ section.title }} <small>/{{ m.points(section.weight) }}</small></th>
+                {% endfor %}
+                {% if test.gradingSections is not empty %}
+                    <th>{{ 'test.total'|trans }} <small>/{{ m.points(test.totalWeight) }}</small></th>
+                    <th>{{ 'test.grade'|trans }} <small>({{ grade_scale().min|round(2) }}–{{ grade_scale().max|round(2) }})</small></th>
+                {% endif %}
+                <th>{{ 'submission.files'|trans }}</th>
+                <th>{{ 'submission.notes'|trans }}</th>
                 <th></th>
             </tr>
         </thead>
@@ -36,13 +88,22 @@
             <tr>
                 <td>{{ submission.studentNames }}{% if submission.group %} <small>({{ 'submission.group'|trans }})</small>{% endif %}</td>
                 <td>{{ submission.status.label|trans }}</td>
+                {% for section in test.gradingSections %}
+                    <td>{{ m.points(submission.points(section)) }}</td>
+                {% endfor %}
+                {% if test.gradingSections is not empty %}
+                    <td>{{ m.points(submission.totalPoints) }}</td>
+                    <td><strong>{{ m.points(grade(submission)) }}</strong></td>
+                {% endif %}
+                <td>{{ submission.files|length }}</td>
+                <td>{{ submission.notes|length > 60 ? submission.notes|slice(0, 60) ~ '…' : submission.notes }}</td>
                 <td>
                     <a href="{{ path('app_submission_edit', {id: submission.id}) }}">{{ 'action.edit'|trans }}</a>
                     {{ include('_delete_form.html.twig', {action: path('app_submission_delete', {id: submission.id}), token_id: 'delete' ~ submission.id}) }}
                 </td>
             </tr>
         {% else %}
-            <tr><td colspan="3">{{ 'submission.empty'|trans }}</td></tr>
+            <tr><td colspan="{{ 6 + test.gradingSections|length + (test.gradingSections is empty ? 0 : 2) }}">{{ 'submission.empty'|trans }}</td></tr>
         {% endfor %}
         </tbody>
     </table>

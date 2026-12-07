@@ -2,14 +2,18 @@
 
 namespace App\Form\Assessment;
 
+use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Test;
 use App\Entity\Course\Lesson;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class TestType extends AbstractType
@@ -18,7 +22,28 @@ class TestType extends AbstractType
     {
         $builder
             ->add('title', TextType::class, ['label' => 'test.title_field'])
-            ->add('description', TextareaType::class, ['label' => 'test.description', 'required' => false, 'attr' => ['rows' => 6]])
+            ->add('instructions', TextareaType::class, [
+                'label' => 'test.instructions',
+                'help' => 'test.instructions_help',
+                'required' => false,
+                'attr' => ['rows' => 6],
+            ])
+            ->add('gradingInstructions', TextareaType::class, [
+                'label' => 'test.grading_instructions',
+                'help' => 'test.grading_instructions_help',
+                'required' => false,
+                'attr' => ['rows' => 6],
+            ])
+            ->add('gradingSections', CollectionType::class, [
+                'label' => 'test.grading_scale',
+                'entry_type' => GradingSectionType::class,
+                'entry_options' => ['label' => false],
+                'allow_add' => true,
+                'allow_delete' => true,
+                'by_reference' => false,
+                'prototype' => true,
+                'required' => false,
+            ])
             ->add('lessons', EntityType::class, [
                 'label' => 'test.lessons',
                 'class' => Lesson::class,
@@ -32,6 +57,17 @@ class TestType extends AbstractType
                 'expanded' => true,
                 'required' => false,
             ]);
+
+        // The sections are numbered in the order of the form, before validation.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            $position = 0;
+            foreach ($event->getForm()->get('gradingSections') as $child) {
+                $section = $child->getData();
+                if ($section instanceof GradingSection) {
+                    $section->setPosition(++$position);
+                }
+            }
+        }, 10);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

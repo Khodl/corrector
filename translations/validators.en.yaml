@@ -1,3 +1,11 @@
 submission:
     already_exists: 'Already handed in a submission for this test: {{ students }}.'
     students_required: Choose at least one student.
+
+section_score:
+    negative: Points cannot be negative.
+    above_weight: 'At most {{ weight }} points in "{{ section }}".'
+    other_test: 'The section "{{ section }}" belongs to another test.'
+
+grading_section:
+    below_scores: '{{ students }} already got {{ points }} points in "{{ section }}": lower their points first.'

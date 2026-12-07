@@ -2,6 +2,7 @@
 
 namespace App\Entity\Assessment;
 
+use App\Entity\Ai\StoredFile;
 use App\Entity\School\Student;
 use App\Entity\Trait\TimestampableTrait;
 use App\Entity\Trait\UuidTrait;
@@ -48,9 +49,34 @@ class Submission
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $content = null;
 
+    /**
+     * Files handed in (PDF, images, source code…), kept in the content-addressed file store.
+     * Unlinking a file does not delete it: the same content may be used elsewhere.
+     *
+     * @var Collection<int, StoredFile>
+     */
+    #[ORM\ManyToMany(targetEntity: StoredFile::class)]
+    #[ORM\OrderBy(['originalName' => 'ASC'])]
+    private Collection $files;
+
+    /** The teacher's context about this submission: handed in late, done at home, oral complement… */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $notes = null;
+
+    /**
+     * Points per section of the test's grading scale; a section without score is not graded yet.
+     *
+     * @var Collection<int, SectionScore>
+     */
+    #[ORM\OneToMany(targetEntity: SectionScore::class, mappedBy: 'submission', cascade: ['persist'], orphanRemoval: true)]
+    #[Assert\Valid]
+    private Collection $scores;
+
     public function __construct()
     {
         $this->students = new ArrayCollection();
+        $this->files = new ArrayCollection();
+        $this->scores = new ArrayCollection();
     }
 
     public function getTest(): ?Test
@@ -101,6 +127,128 @@ class Submission
         sort($names);
 
         return implode(', ', $names);
+    }
+
+    /**
+     * @return Collection<int, StoredFile>
+     */
+    public function getFiles(): Collection
+    {
+        return $this->files;
+    }
+
+    public function addFile(StoredFile $file): static
+    {
+        if (!$this->files->contains($file)) {
+            $this->files->add($file);
+        }
+
+        return $this;
+    }
+
+    public function removeFile(StoredFile $file): static
+    {
+        $this->files->removeElement($file);
+
+        return $this;
+    }
+
+    public function findFile(string $id): ?StoredFile
+    {
+        foreach ($this->files as $file) {
+            if ((string) $file->getId() === $id) {
+                return $file;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return Collection<int, SectionScore>
+     */
+    public function getScores(): Collection
+    {
+        return $this->scores;
+    }
+
+    public function getScore(GradingSection $section): ?SectionScore
+    {
+        foreach ($this->scores as $score) {
+            if ($score->getSection() === $section) {
+                return $score;
+            }
+        }
+
+        return null;
+    }
+
+    public function getPoints(GradingSection $section): ?float
+    {
+        return $this->getScore($section)?->getPoints();
+    }
+
+    /**
+     * Sets the points obtained in a section; null removes them (section not graded).
+     */
+    public function setPoints(GradingSection $section, ?float $points): static
+    {
+        $score = $this->getScore($section);
+        if (null === $points) {
+            if (null !== $score) {
+                $this->scores->removeElement($score);
+            }
+
+            return $this;
+        }
+        if (null === $score) {
+            $score = (new SectionScore())->setSection($section)->setSubmission($this);
+            $this->scores->add($score);
+        }
+        $score->setPoints($points);
+
+        return $this;
+    }
+
+    /** Sum of the points obtained, or null while no section is scored. */
+    public function getTotalPoints(): ?float
+    {
+        if ($this->scores->isEmpty()) {
+            return null;
+        }
+        $total = 0.0;
+        foreach ($this->scores as $score) {
+            $total += (float) $score->getPoints();
+        }
+
+        return $total;
+    }
+
+    /** Every section of the test's grading scale has its points. */
+    public function isFullyScored(): bool
+    {
+        if (null === $this->test || $this->test->getGradingSections()->isEmpty()) {
+            return false;
+        }
+        foreach ($this->test->getGradingSections() as $section) {
+            if (null === $this->getScore($section)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function getNotes(): ?string
+    {
+        return $this->notes;
+    }
+
+    public function setNotes(?string $notes): static
+    {
+        $this->notes = $notes;
+
+        return $this;
     }
 
     /**

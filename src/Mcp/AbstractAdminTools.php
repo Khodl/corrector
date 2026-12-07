@@ -2,6 +2,9 @@
 
 namespace App\Mcp;
 
+use App\Assessment\GradeScale;
+use App\Entity\Ai\StoredFile;
+use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
 use App\Entity\Assessment\Test;
 use App\Entity\Course\Course;
@@ -13,6 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Mcp\Exception\ToolCallException;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -30,13 +34,29 @@ abstract class AbstractAdminTools
         SchoolClass::class => 'class',
         Student::class => 'student',
         Test::class => 'test',
+        GradingSection::class => 'grading section',
         Submission::class => 'submission',
     ];
+
+    private GradeScale $gradeScale;
 
     public function __construct(
         private readonly ManagerRegistry $registry,
         private readonly ValidatorInterface $validator,
     ) {
+    }
+
+    /** Setter injection: the subclasses keep their own constructors. */
+    #[Required]
+    public function setGradeScale(GradeScale $gradeScale): void
+    {
+        $this->gradeScale = $gradeScale;
+    }
+
+    /** @return array{min: float, max: float, rounding: float} */
+    protected function gradeScale(): array
+    {
+        return $this->gradeScale->toArray();
     }
 
     protected function em(): EntityManagerInterface
@@ -166,11 +186,35 @@ abstract class AbstractAdminTools
             'lessonCount' => $test->getLessons()->count(),
             'submissionCount' => $test->countSubmissions(),
             'toGradeCount' => $test->countSubmissions(SubmissionStatus::ToGrade),
+            'gradingSectionCount' => $test->getGradingSections()->count(),
+            'totalWeight' => $test->getTotalWeight(),
         ];
     }
 
     /** @return array<string, mixed> */
-    protected static function submissionSummary(Submission $submission, bool $withContent = false): array
+    protected static function gradingSectionSummary(GradingSection $section): array
+    {
+        return [
+            'id' => (string) $section->getId(),
+            'position' => $section->getPosition(),
+            'title' => $section->getTitle(),
+            'weight' => $section->getWeight(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function fileSummary(StoredFile $file): array
+    {
+        return [
+            'id' => (string) $file->getId(),
+            'name' => $file->getOriginalName(),
+            'mimeType' => $file->getMimeType(),
+            'size' => $file->getSize(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected function submissionSummary(Submission $submission, bool $withContent = false): array
     {
         $data = [
             'id' => (string) $submission->getId(),
@@ -180,9 +224,22 @@ abstract class AbstractAdminTools
             'isGroup' => $submission->isGroup(),
             'status' => $submission->getStatus()->value,
             'hasContent' => null !== $submission->getContent(),
+            'hasNotes' => null !== $submission->getNotes(),
+            'fileCount' => $submission->getFiles()->count(),
+            'totalPoints' => $submission->getTotalPoints(),
+            'totalWeight' => $submission->getTest()?->getTotalWeight(),
+            // points / total × (max − min) + min, rounded (quarter points); null until every section is scored.
+            'grade' => $this->gradeScale->gradeOf($submission),
         ];
         if ($withContent) {
             $data['content'] = $submission->getContent();
+            $data['notes'] = $submission->getNotes();
+            $data['files'] = array_values($submission->getFiles()->map(self::fileSummary(...))->toArray());
+            // Every section of the grading scale, with null points while it is not scored.
+            $data['scores'] = array_map(
+                fn (GradingSection $section) => self::gradingSectionSummary($section) + ['points' => $submission->getPoints($section)],
+                array_values($submission->getTest()?->getGradingSections()->toArray() ?? []),
+            );
         }
 
         return $data;

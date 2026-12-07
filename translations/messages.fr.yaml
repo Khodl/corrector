@@ -62,7 +62,18 @@ test:
     edit: Modifier le test
     empty: Aucun test.
     title_field: Titre
-    description: Description
+    instructions: Consignes pour les élèves
+    instructions_help: Ce qu'il faut faire, durée, documents autorisés…
+    no_instructions: Pas encore de consignes.
+    grading_instructions: Consignes de correction
+    grading_instructions_help: Comment corriger — réponses attendues, points à vérifier. Non montrées aux élèves.
+    no_grading_instructions: Pas encore de consignes de correction.
+    grading_scale: Barème
+    grading_scale_help: Chaque partie et le nombre de points qu'elle vaut, dans l'ordre.
+    no_grading_scale: Pas encore de barème.
+    total: Total
+    grade: Note
+    grade_formula: "Note = points / total × %range% + %min% (de %min% à %max%), arrondie au %rounding% le plus proche, une fois toutes les parties notées."
     lessons: Leçons
     no_lessons: Rattaché à aucune leçon.
     submissions: Rendus
@@ -78,7 +89,21 @@ submission:
     group: groupe
     status_field: Statut
     content: Contenu
+    notes: Notes
+    notes_help: Votre contexte — rendu en retard, fait à la maison, complément à l'oral…
+    files: Fichiers
+    no_files: Aucun fichier.
+    add_files: Ajouter des fichiers
+    add_files_help: PDF, images, code source… 10 Mo maximum par fichier.
+    remove_file: Retirer
+    grade_pending: il manque des points dans certaines parties
     back_to_test: Retour au test
+
+grading_section:
+    title: Partie
+    weight: Points
+    add: Ajouter une partie
+    remove: Retirer
 
 submission_status:
     to_grade: À corriger

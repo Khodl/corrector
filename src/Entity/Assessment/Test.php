@@ -12,6 +12,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * A test given to students. It covers zero, one or several lessons (possibly from different courses),
@@ -28,8 +29,13 @@ class Test
     #[Assert\Length(max: 200)]
     private ?string $title = null;
 
+    /** Instructions given to the students: what to do, duration, allowed documents… */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $description = null;
+    private ?string $instructions = null;
+
+    /** How to correct it: expected answers, grading scale, points to check… Not shown to the students. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $gradingInstructions = null;
 
     /**
      * @var Collection<int, Lesson>
@@ -45,10 +51,21 @@ class Test
     #[ORM\OrderBy(['createdAt' => 'ASC'])]
     private Collection $submissions;
 
+    /**
+     * The grading scale ("barème"): sections in order, each worth some points.
+     *
+     * @var Collection<int, GradingSection>
+     */
+    #[ORM\OneToMany(targetEntity: GradingSection::class, mappedBy: 'test', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[Assert\Valid]
+    private Collection $gradingSections;
+
     public function __construct()
     {
         $this->lessons = new ArrayCollection();
         $this->submissions = new ArrayCollection();
+        $this->gradingSections = new ArrayCollection();
     }
 
     public function getTitle(): ?string
@@ -63,14 +80,26 @@ class Test
         return $this;
     }
 
-    public function getDescription(): ?string
+    public function getInstructions(): ?string
     {
-        return $this->description;
+        return $this->instructions;
     }
 
-    public function setDescription(?string $description): static
+    public function setInstructions(?string $instructions): static
     {
-        $this->description = $description;
+        $this->instructions = $instructions;
+
+        return $this;
+    }
+
+    public function getGradingInstructions(): ?string
+    {
+        return $this->gradingInstructions;
+    }
+
+    public function setGradingInstructions(?string $gradingInstructions): static
+    {
+        $this->gradingInstructions = $gradingInstructions;
 
         return $this;
     }
@@ -125,6 +154,76 @@ class Test
         $this->submissions->removeElement($submission);
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, GradingSection>
+     */
+    public function getGradingSections(): Collection
+    {
+        return $this->gradingSections;
+    }
+
+    /**
+     * Adds the section; when it has no position yet, it goes after the last one.
+     */
+    public function addGradingSection(GradingSection $section): static
+    {
+        if (!$this->gradingSections->contains($section)) {
+            if (null === $section->getPosition()) {
+                $max = 0;
+                foreach ($this->gradingSections as $existing) {
+                    $max = max($max, (int) $existing->getPosition());
+                }
+                $section->setPosition($max + 1);
+            }
+            $this->gradingSections->add($section);
+            $section->setTest($this);
+        }
+
+        return $this;
+    }
+
+    /** The section's points are deleted with it. */
+    public function removeGradingSection(GradingSection $section): static
+    {
+        $this->gradingSections->removeElement($section);
+
+        return $this;
+    }
+
+    /** Points the whole test is worth: the sum of the section weights (0 without grading scale). */
+    public function getTotalWeight(): float
+    {
+        $total = 0.0;
+        foreach ($this->gradingSections as $section) {
+            $total += (float) $section->getWeight();
+        }
+
+        return $total;
+    }
+
+    /** A section's weight cannot go below the points a submission already has in it. */
+    #[Assert\Callback]
+    public function validateWeightsAgainstScores(ExecutionContextInterface $context): void
+    {
+        foreach ($this->gradingSections as $index => $section) {
+            $weight = $section->getWeight();
+            if (null === $weight) {
+                continue;
+            }
+            foreach ($this->submissions as $submission) {
+                $points = $submission->getPoints($section);
+                if (null !== $points && $points > $weight) {
+                    $context->buildViolation('grading_section.below_scores')
+                        ->setParameter('{{ section }}', (string) $section->getTitle())
+                        ->setParameter('{{ students }}', $submission->getStudentNames())
+                        ->setParameter('{{ points }}', (string) $points)
+                        ->atPath(\sprintf('gradingSections[%s].weight', $index))
+                        ->addViolation();
+                }
+            }
+        }
     }
 
     public function countSubmissions(?SubmissionStatus $status = null): int

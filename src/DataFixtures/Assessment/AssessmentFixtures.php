@@ -4,7 +4,9 @@ namespace App\DataFixtures\Assessment;
 
 use App\DataFixtures\Course\CourseFixtures;
 use App\DataFixtures\School\SchoolFixtures;
+use App\Assessment\SubmissionFiles;
 use App\DataFixtures\SeededFaker;
+use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
 use App\Entity\Assessment\Test;
 use App\Entity\Course\Course;
@@ -18,14 +20,19 @@ use Doctrine\Persistence\ObjectManager;
 use Faker\Generator;
 
 /**
- * Tests and the students' submissions (Faker, seeded). Edge cases covered:
- * a test on two lessons of different courses, a test with no lessons, no description
- * and no submissions, submissions without content, students who handed nothing in,
- * students with submissions for several tests, and group submissions (pairs, a group of three,
- * a student alone in one test and in a group in another).
+ * Tests, their grading scales and the students' submissions (Faker, seeded). Edge cases covered:
+ * a test on two lessons of different courses, a test with no lessons, no instructions, no grading scale
+ * and no submissions, a test with instructions but no grading instructions, submissions without content,
+ * students who handed nothing in, students with submissions for several tests, group submissions (pairs,
+ * a group of three, a student alone in one test and in a group in another), graded submissions with every
+ * section scored, a submission partly scored, submissions with notes and with files (PDF, PHP, image).
  */
 class AssessmentFixtures extends Fixture implements DependentFixtureInterface
 {
+    public function __construct(private readonly SubmissionFiles $submissionFiles)
+    {
+    }
+
     public function load(ObjectManager $manager): void
     {
         $fr = SeededFaker::create('fr_FR', 4000);
@@ -37,43 +44,69 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
         $frStudents = $this->studentsOf(0);  // BTS SIO 1re année
         $enStudents = $this->studentsOf(3);  // Bachelor Web — Group A
 
-        // French test on the first two PHP lessons: most students handed something in, some are graded.
+        // French test on the first two PHP lessons: most students handed something in, the graded ones are fully scored.
         $loops = (new Test())
             ->setTitle('Contrôle — boucles et tableaux')
-            ->setDescription("Durée : 1 h. Documents autorisés : aucun.\nÉcrire une fonction qui inverse un tableau sans utiliser array_reverse().")
+            ->setInstructions("Durée : 1 h. Documents autorisés : aucun.\nÉcrire une fonction qui inverse un tableau sans utiliser array_reverse().")
+            ->setGradingInstructions("Accepter for comme while. Pénaliser l'usage de array_reverse() (0 en logique).\nLes clés non numériques ne sont pas exigées : bonus oral seulement.")
             ->addLesson($php[0])
             ->addLesson($php[1]);
+        $this->scale($loops, ['Syntaxe' => 6, 'Logique' => 10, 'Présentation & commentaires' => 4]);
         foreach (\array_slice($frStudents, 0, -3) as $i => $student) {
             $this->submit($loops, [$student], $fr, 0 === $i % 3 ? SubmissionStatus::ToGrade : SubmissionStatus::Graded);
         }
-        // Mixed French/English answer, as students sometimes write.
-        $this->submit($loops, [$frStudents[\count($frStudents) - 3]], $fr, SubmissionStatus::ToGrade)
-            ->setContent("Réponse : j'utilise une boucle for qui part de la fin. Complexité O(n), I think it's optimal… pas sûr pour les clés non numériques.");
+        // Mixed French/English answer, as students sometimes write; partly scored, with notes and its source file.
+        $mixed = $this->submit($loops, [$frStudents[\count($frStudents) - 3]], $fr, SubmissionStatus::ToGrade)
+            ->setContent("Réponse : j'utilise une boucle for qui part de la fin. Complexité O(n), I think it's optimal… pas sûr pour les clés non numériques.")
+            ->setNotes('Rendu 10 min en retard (problème de réseau). Handed in from home — à vérifier en classe.')
+            ->setPoints($loops->getGradingSections()[0], 5.5);
+        $this->submissionFiles->attachContent($mixed, "<?php\n\n// Inverse un tableau — reverse an array without array_reverse()\nfunction inverser(array \$t): array\n{\n    \$r = [];\n    for (\$i = count(\$t) - 1; \$i >= 0; --\$i) {\n        \$r[] = \$t[\$i];\n    }\n\n    return \$r;\n}\n", 'inverser.php');
 
-        // Test covering lessons of two courses, without description; nothing graded yet.
+        // Test covering lessons of two courses, with instructions but no grading instructions; nothing graded yet.
         // Project done in pairs, plus one group of three: the same students handed in alone for $loops.
         $final = (new Test())
             ->setTitle('Évaluation finale — PHP & bases de données')
+            ->setInstructions("Projet en binôme : une mini-application de gestion de bibliothèque.\nRendre le schéma SQL (PDF) et le code PHP.")
             ->addLesson($php[\count($php) - 1])
             ->addLesson($databases[0]);
+        $this->scale($final, ['Modèle de données' => 8, 'Requêtes SQL' => 5, 'Code PHP' => 5, 'Soutenance orale' => 2]);
         $this->submit($final, \array_slice($frStudents, 0, 2), $fr, SubmissionStatus::ToGrade);
-        $this->submit($final, \array_slice($frStudents, 2, 2), $fr, SubmissionStatus::ToGrade);
-        $this->submit($final, \array_slice($frStudents, 4, 3), $fr, SubmissionStatus::ToGrade)
+        $pair = $this->submit($final, \array_slice($frStudents, 2, 2), $fr, SubmissionStatus::ToGrade)
+            ->setNotes('Binôme formé tardivement : un seul a fait la soutenance.');
+        $this->submissionFiles->attachContent($pair, self::minimalPdf('Schema de la base - bibliotheque'), 'schema-bibliotheque.pdf');
+        $group = $this->submit($final, \array_slice($frStudents, 4, 3), $fr, SubmissionStatus::ToGrade)
             ->setContent("Projet de groupe — schéma de la base, requêtes préparées avec PDO.\nWe split the work: one did the SQL, the others the PHP.");
+        $this->submissionFiles->attachContent($group, self::minimalPdf('Projet de groupe - modele relationnel'), 'modèle-relationnel.pdf');
+        $this->submissionFiles->attachContent($group, "CREATE TABLE livre (\n    id SERIAL PRIMARY KEY,\n    titre VARCHAR(200) NOT NULL -- « Les Misérables »…\n);\n", 'schema.sql', 'application/sql');
 
-        // English test, everything graded.
+        // English test, everything graded with half points.
         $quiz = (new Test())
             ->setTitle('Quiz — HTML & CSS basics')
-            ->setDescription($en->realText(200))
+            ->setInstructions($en->realText(200))
+            ->setGradingInstructions("One point per correct answer, half a point when the selector is right but the property is wrong.\nAccept American and British spellings (color / colour in comments).")
             ->addLesson($web[0]);
-        // The first two answered together, the others alone.
-        $this->submit($quiz, \array_slice($enStudents, 0, 2), $en, SubmissionStatus::Graded);
+        $this->scale($quiz, ['HTML structure' => 5, 'CSS selectors' => 3.5, 'Accessibility' => 1.5]);
+        // The first two answered together (with a screenshot), the others alone.
+        $screenshot = $this->submit($quiz, \array_slice($enStudents, 0, 2), $en, SubmissionStatus::Graded);
+        $this->submissionFiles->attachContent($screenshot, self::tinyPng(), 'screenshot.png');
         foreach (\array_slice($enStudents, 2) as $student) {
             $this->submit($quiz, [$student], $en, SubmissionStatus::Graded);
         }
 
-        // Test not linked to any lesson, no description, no submissions.
+        // Test not linked to any lesson, no instructions, no grading scale, no submissions.
         $surprise = (new Test())->setTitle('Test surprise — à préparer');
+
+        // Every graded submission has points in each section, drawn between a third of the weight and the weight.
+        foreach ([$loops, $final, $quiz] as $test) {
+            foreach ($test->getSubmissions() as $submission) {
+                if ($submission->isGraded()) {
+                    foreach ($test->getGradingSections() as $section) {
+                        $weight = (float) $section->getWeight();
+                        $submission->setPoints($section, round($fr->randomFloat(2, $weight / 3, $weight) * 2) / 2);
+                    }
+                }
+            }
+        }
 
         foreach ([$loops, $final, $quiz, $surprise] as $test) {
             $manager->persist($test);
@@ -103,6 +136,48 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
         usort($students, fn (Student $a, Student $b) => [$a->getLastName(), $a->getFirstName()] <=> [$b->getLastName(), $b->getFirstName()]);
 
         return $students;
+    }
+
+    /**
+     * @param array<string, float|int> $sections Title => weight, in order
+     */
+    private function scale(Test $test, array $sections): void
+    {
+        foreach ($sections as $title => $weight) {
+            $test->addGradingSection((new GradingSection())->setTitle($title)->setWeight((float) $weight));
+        }
+    }
+
+    /** A valid one-page PDF showing a line of (ASCII) text. */
+    private static function minimalPdf(string $text): string
+    {
+        $stream = 'BT /F1 18 Tf 72 720 Td ('.addcslashes($text, '()\\').') Tj ET';
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+            '<< /Length '.\strlen($stream)." >>\nstream\n".$stream."\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ];
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objects as $i => $object) {
+            $offsets[] = \strlen($pdf);
+            $pdf .= ($i + 1)." 0 obj\n".$object."\nendobj\n";
+        }
+        $xref = \strlen($pdf);
+        $pdf .= "xref\n0 ".(\count($objects) + 1)."\n0000000000 65535 f \n";
+        foreach ($offsets as $offset) {
+            $pdf .= \sprintf("%010d 00000 n \n", $offset);
+        }
+
+        return $pdf."trailer\n<< /Size ".(\count($objects) + 1)." /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
+    }
+
+    /** A 1×1 PNG. */
+    private static function tinyPng(): string
+    {
+        return (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
     }
 
     /**
