@@ -2,9 +2,10 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
 
-        # IMPORTANT: You MUST configure your server version,
-        # either here or in the DATABASE_URL env var (see .env file)
-        #server_version: '16'
+        # Without it, Doctrine connects to the database to read the version, which fails during the
+        # Heroku build (cache:clear) because the DATABASE_URL of Heroku Postgres has no serverVersion.
+        # Local PostgreSQL is 16 and Heroku's is 18: Doctrine uses the same platform for both (>= 12).
+        server_version: '16'
 
         profiling_collect_backtrace: '%kernel.debug%'
         use_savepoints: true
