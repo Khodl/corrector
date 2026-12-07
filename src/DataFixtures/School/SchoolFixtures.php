@@ -16,20 +16,21 @@ use Faker\Factory;
 /**
  * School classes in both languages and their students (Faker, seeded).
  * Student names follow the class language; some students are in two classes,
- * and the last class has no students.
+ * and the last class has no students. Classes follow zero, one or several courses.
  */
 class SchoolFixtures extends Fixture implements DependentFixtureInterface
 {
     /** Reference names: "school-class-0", "school-class-1"… in the order of CLASSES. */
     public const CLASS_PREFIX = 'school-class-';
 
+    /** Name, language and number of courses followed (0 = edge case: a class without course). */
     private const CLASSES = [
-        ['BTS SIO 1re année', Language::FR],
-        ['BTS SIO 2e année', Language::FR],
-        ['Licence pro — groupe B', Language::FR],
-        ['Bachelor Web — Group A', Language::EN],
-        ['Exchange Students 2026', Language::EN],
-        ['Option facultative', Language::FR],
+        ['BTS SIO 1re année', Language::FR, 1],
+        ['BTS SIO 2e année', Language::FR, 2],
+        ['Licence pro — groupe B', Language::FR, 1],
+        ['Bachelor Web — Group A', Language::EN, 3],
+        ['Exchange Students 2026', Language::EN, 0],
+        ['Option facultative', Language::FR, 1],
     ];
 
     public static function classReference(int $index): string
@@ -45,14 +46,15 @@ class SchoolFixtures extends Fixture implements DependentFixtureInterface
         $allStudents = [];
         $lastIndex = \count(self::CLASSES) - 1;
 
-        foreach (self::CLASSES as $index => [$name, $language]) {
+        $courseIndexes = range(0, CourseFixtures::courseCount() - 1);
+
+        foreach (self::CLASSES as $index => [$name, $language, $courseCount]) {
             $schoolClass = (new SchoolClass())
                 ->setName($name)
-                ->setLanguage($language)
-                ->setCourse($this->getReference(
-                    CourseFixtures::courseReference($faker->numberBetween(0, CourseFixtures::courseCount() - 1)),
-                    Course::class,
-                ));
+                ->setLanguage($language);
+            foreach ($faker->randomElements($courseIndexes, min($courseCount, \count($courseIndexes))) as $courseIndex) {
+                $schoolClass->addCourse($this->getReference(CourseFixtures::courseReference($courseIndex), Course::class));
+            }
             $manager->persist($schoolClass);
             $this->addReference(self::classReference($index), $schoolClass);
 

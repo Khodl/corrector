@@ -23,7 +23,7 @@ class SchoolClassRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('c')
             ->leftJoin('c.students', 's')->addSelect('s')
-            ->leftJoin('c.course', 'co')->addSelect('co')
+            ->leftJoin('c.courses', 'co')->addSelect('co')
             ->orderBy('c.name', 'ASC')
             ->getQuery()
             ->getResult();

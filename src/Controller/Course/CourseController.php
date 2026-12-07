@@ -68,13 +68,7 @@ final class CourseController extends AbstractController
             return $this->redirectToRoute('app_course_index', [], Response::HTTP_SEE_OTHER);
         }
 
-        // Classes must always have a course: refuse rather than orphan them.
-        if (!$course->getSchoolClasses()->isEmpty()) {
-            $this->addFlash('error', 'course.delete_has_classes');
-
-            return $this->redirectToRoute('app_course_show', ['id' => $course->getId()], Response::HTTP_SEE_OTHER);
-        }
-
+        // The classes that followed this course are kept, without it.
         $em->remove($course);
         $em->flush();
 

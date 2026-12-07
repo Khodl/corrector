@@ -6,7 +6,6 @@ use App\Entity\Course\Course;
 use App\Entity\Course\Lesson;
 use App\Entity\School\SchoolClass;
 use Mcp\Capability\Attribute\McpTool;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -89,7 +88,7 @@ final class CourseTools extends AbstractAdminTools
     }
 
     /**
-     * Deletes a course and its lessons. Refused while classes follow the course: move them to another course first.
+     * Deletes a course and its lessons. The classes that followed it are kept, without this course.
      *
      * @param string $id Course id
      *
@@ -100,15 +99,12 @@ final class CourseTools extends AbstractAdminTools
     {
         $em = $this->em();
         $course = $this->find($em, Course::class, $id);
-        if (!$course->getSchoolClasses()->isEmpty()) {
-            $names = $course->getSchoolClasses()->map(fn (SchoolClass $c) => $c->getName())->toArray();
-            throw new ToolCallException(\sprintf('The course "%s" is followed by classes (%s). Assign them to another course before deleting it.', $course->getTitle(), implode(', ', $names)));
-        }
+        $classNames = array_values($course->getSchoolClasses()->map(fn (SchoolClass $c) => $c->getName())->toArray());
 
         $em->remove($course);
         $em->flush();
 
-        return ['deleted' => $id, 'title' => $course->getTitle()];
+        return ['deleted' => $id, 'title' => $course->getTitle(), 'unlinkedClasses' => $classNames];
     }
 
     /**

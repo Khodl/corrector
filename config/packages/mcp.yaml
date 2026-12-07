@@ -4,8 +4,8 @@ mcp:
             name: corrector
             description: Administration of the courses, lessons, classes, students, tests and submissions of the corrector app.
             instructions: |
-                Administration of a teacher's courses. Courses contain ordered lessons; a class follows one course and
-                has students (a student can be in several classes); a test covers zero, one or several lessons, and each
+                Administration of a teacher's courses. Courses contain ordered lessons; a class follows zero, one or several
+                courses and has students (a student can be in several classes); a test covers zero, one or several lessons, and each
                 student hands in at most one submission per test, "to_grade" or "graded".
                 Every id is a UUID: find them with the list_* and get_* tools before updating or deleting.
                 Content is in French and English, often mixed: keep accents and never translate it unless asked.

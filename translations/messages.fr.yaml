@@ -33,8 +33,7 @@ school_class:
     language: Langue
     language_placeholder: Choisir une langue
     students: Élèves
-    course: Cours
-    course_placeholder: Choisir un cours
+    courses: Cours
 
 course:
     title: Cours
@@ -45,7 +44,6 @@ course:
     description: Description
     lessons: Leçons
     classes: Classes
-    delete_has_classes: Ce cours est attribué à des classes. Attribuez-les à un autre cours avant de le supprimer.
 
 lesson:
     new: Nouvelle leçon

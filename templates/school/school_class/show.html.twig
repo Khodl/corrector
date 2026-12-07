@@ -6,7 +6,14 @@
     <h1>{{ school_class.name }}</h1>
 
     <p>{{ 'school_class.language'|trans }} : {{ school_class.language.label|trans }}</p>
-    <p>{{ 'school_class.course'|trans }} : <a href="{{ path('app_course_show', {id: school_class.course.id}) }}">{{ school_class.course.title }}</a></p>
+    <h2>{{ 'school_class.courses'|trans }} ({{ school_class.courses|length }})</h2>
+    <ul>
+        {% for course in school_class.courses %}
+            <li><a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a></li>
+        {% else %}
+            <li>{{ 'course.empty'|trans }}</li>
+        {% endfor %}
+    </ul>
 
     <h2>{{ 'school_class.students'|trans }} ({{ school_class.students|length }})</h2>
     <ul>

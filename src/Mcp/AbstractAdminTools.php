@@ -141,8 +141,7 @@ abstract class AbstractAdminTools
             'id' => (string) $class->getId(),
             'name' => $class->getName(),
             'language' => $class->getLanguage()?->value,
-            'courseId' => (string) $class->getCourse()?->getId(),
-            'courseTitle' => $class->getCourse()?->getTitle(),
+            'courses' => array_values($class->getCourses()->map(fn (Course $c) => ['id' => (string) $c->getId(), 'title' => $c->getTitle()])->toArray()),
             'studentCount' => $class->getStudents()->count(),
         ];
     }

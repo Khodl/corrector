@@ -36,7 +36,7 @@ class Course
     /**
      * @var Collection<int, SchoolClass>
      */
-    #[ORM\OneToMany(targetEntity: SchoolClass::class, mappedBy: 'course')]
+    #[ORM\ManyToMany(targetEntity: SchoolClass::class, mappedBy: 'courses')]
     #[ORM\OrderBy(['name' => 'ASC'])]
     private Collection $schoolClasses;
 
@@ -117,6 +117,25 @@ class Course
     public function getSchoolClasses(): Collection
     {
         return $this->schoolClasses;
+    }
+
+    public function addSchoolClass(SchoolClass $schoolClass): static
+    {
+        if (!$this->schoolClasses->contains($schoolClass)) {
+            $this->schoolClasses->add($schoolClass);
+            $schoolClass->addCourse($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSchoolClass(SchoolClass $schoolClass): static
+    {
+        if ($this->schoolClasses->removeElement($schoolClass)) {
+            $schoolClass->removeCourse($this);
+        }
+
+        return $this;
     }
 
     public function __toString(): string

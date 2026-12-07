@@ -18,7 +18,7 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 final class SchoolTools extends AbstractAdminTools
 {
     /**
-     * Lists every class with its language, its course and its number of students.
+     * Lists every class with its language, its courses and its number of students.
      *
      * @return array<string, mixed>
      */
@@ -52,22 +52,22 @@ final class SchoolTools extends AbstractAdminTools
     }
 
     /**
-     * Creates a class following a course.
+     * Creates a class, optionally following one or several courses.
      *
-     * @param string   $name     Name, 150 characters at most
-     * @param Language $language Teaching language of the class
-     * @param string   $courseId Id of the course the class follows
+     * @param string       $name      Name, 150 characters at most
+     * @param Language     $language  Teaching language of the class
+     * @param list<string> $courseIds Ids of the courses the class follows
      *
      * @return array<string, mixed>
      */
     #[McpTool(name: 'create_class')]
-    public function createClass(string $name, Language $language, string $courseId): array
+    public function createClass(string $name, Language $language, #[Schema(items: ['type' => 'string'])] array $courseIds = []): array
     {
         $em = $this->em();
-        $class = (new SchoolClass())
-            ->setName($name)
-            ->setLanguage($language)
-            ->setCourse($this->find($em, Course::class, $courseId));
+        $class = (new SchoolClass())->setName($name)->setLanguage($language);
+        foreach ($this->findAll($em, Course::class, $courseIds) as $course) {
+            $class->addCourse($course);
+        }
         $em->persist($class);
         $this->save($em, $class);
 
@@ -75,17 +75,16 @@ final class SchoolTools extends AbstractAdminTools
     }
 
     /**
-     * Updates a class. Omitted fields keep their value.
+     * Updates a class. Omitted fields keep their value. Use update_class_courses to change its courses.
      *
      * @param string        $id       Class id
      * @param string|null   $name     New name
      * @param Language|null $language New teaching language
-     * @param string|null   $courseId Id of the new course
      *
      * @return array<string, mixed>
      */
     #[McpTool(name: 'update_class', annotations: new ToolAnnotations(idempotentHint: true))]
-    public function updateClass(string $id, ?string $name = null, ?Language $language = null, ?string $courseId = null): array
+    public function updateClass(string $id, ?string $name = null, ?Language $language = null): array
     {
         $em = $this->em();
         $class = $this->find($em, SchoolClass::class, $id);
@@ -94,9 +93,6 @@ final class SchoolTools extends AbstractAdminTools
         }
         if (null !== $language) {
             $class->setLanguage($language);
-        }
-        if (null !== $courseId) {
-            $class->setCourse($this->find($em, Course::class, $courseId));
         }
         $this->save($em, $class);
 
@@ -119,6 +115,34 @@ final class SchoolTools extends AbstractAdminTools
         $em->flush();
 
         return ['deleted' => $id, 'name' => $class->getName()];
+    }
+
+    /**
+     * Adds courses to a class and/or removes courses from it. A class follows zero, one or several courses.
+     *
+     * @param string       $classId Class id
+     * @param list<string> $add     Ids of the courses to add
+     * @param list<string> $remove  Ids of the courses to remove
+     *
+     * @return array<string, mixed>
+     */
+    #[McpTool(name: 'update_class_courses', annotations: new ToolAnnotations(idempotentHint: true))]
+    public function updateClassCourses(
+        string $classId,
+        #[Schema(items: ['type' => 'string'])] array $add = [],
+        #[Schema(items: ['type' => 'string'])] array $remove = [],
+    ): array {
+        $em = $this->em();
+        $class = $this->find($em, SchoolClass::class, $classId);
+        foreach ($this->findAll($em, Course::class, $add) as $course) {
+            $class->addCourse($course);
+        }
+        foreach ($this->findAll($em, Course::class, $remove) as $course) {
+            $class->removeCourse($course);
+        }
+        $em->flush();
+
+        return self::classSummary($class);
     }
 
     /**

@@ -30,10 +30,14 @@ class SchoolClass
     #[Assert\NotNull]
     private ?Language $language = null;
 
-    #[ORM\ManyToOne(inversedBy: 'schoolClasses')]
-    #[ORM\JoinColumn(nullable: false)]
-    #[Assert\NotNull]
-    private ?Course $course = null;
+    /**
+     * Courses the class follows: none, one or several.
+     *
+     * @var Collection<int, Course>
+     */
+    #[ORM\ManyToMany(targetEntity: Course::class, inversedBy: 'schoolClasses')]
+    #[ORM\OrderBy(['title' => 'ASC'])]
+    private Collection $courses;
 
     /**
      * @var Collection<int, Student>
@@ -44,6 +48,7 @@ class SchoolClass
 
     public function __construct()
     {
+        $this->courses = new ArrayCollection();
         $this->students = new ArrayCollection();
     }
 
@@ -71,14 +76,29 @@ class SchoolClass
         return $this;
     }
 
-    public function getCourse(): ?Course
+    /**
+     * @return Collection<int, Course>
+     */
+    public function getCourses(): Collection
     {
-        return $this->course;
+        return $this->courses;
     }
 
-    public function setCourse(?Course $course): static
+    public function addCourse(Course $course): static
     {
-        $this->course = $course;
+        if (!$this->courses->contains($course)) {
+            $this->courses->add($course);
+            $course->addSchoolClass($this);
+        }
+
+        return $this;
+    }
+
+    public function removeCourse(Course $course): static
+    {
+        if ($this->courses->removeElement($course)) {
+            $course->removeSchoolClass($this);
+        }
 
         return $this;
     }

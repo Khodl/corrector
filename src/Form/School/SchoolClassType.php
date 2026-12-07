@@ -26,12 +26,15 @@ class SchoolClassType extends AbstractType
                 'choice_label' => fn (Language $l) => $l->label(),
                 'placeholder' => 'school_class.language_placeholder',
             ])
-            ->add('course', EntityType::class, [
-                'label' => 'school_class.course',
+            ->add('courses', EntityType::class, [
+                'label' => 'school_class.courses',
                 'class' => Course::class,
                 'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('c')->orderBy('c.title', 'ASC'),
                 'choice_label' => 'title',
-                'placeholder' => 'school_class.course_placeholder',
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'by_reference' => false,
             ])
             ->add('students', EntityType::class, [
                 'label' => 'school_class.students',
