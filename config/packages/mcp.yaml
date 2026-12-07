@@ -14,8 +14,13 @@ mcp:
             # Only the tools of this application, not those of third-party bundles.
             registry: ['App\Mcp\']
 
-            # STDIO only: the client starts "php bin/console mcp:server" as a child process.
-            # HTTP is off because the endpoint would have no authentication.
+            # STDIO: the client starts "php bin/console mcp:server" as a child process (local use).
+            # HTTP: POST /mcp, protected by "Authorization: Bearer <MCP_TOKEN>" (see the "mcp" firewall).
             transports:
                 stdio: true
-                http: false
+                http: true
+
+            http:
+                path: /mcp
+                # DNS rebinding protection: only these Host headers are accepted.
+                allowed_hosts: ['localhost', '127.0.0.1', 'crea-correct-8c4c857a9529.herokuapp.com']

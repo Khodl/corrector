@@ -12,6 +12,12 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # MCP endpoint: no session, every request carries "Authorization: Bearer <MCP_TOKEN>".
+        mcp:
+            pattern: ^/mcp(/|$)
+            stateless: true
+            access_token:
+                token_handler: App\Security\McpAccessTokenHandler
         main:
             lazy: true
             provider: users_in_memory
@@ -24,6 +30,7 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
+        - { path: ^/mcp(/|$), roles: ROLE_MCP }
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 
