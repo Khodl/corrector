@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Mcp;
+
+use App\Entity\Assessment\Submission;
+use App\Entity\Assessment\Test;
+use App\Entity\Course\Course;
+use App\Entity\Course\Lesson;
+use App\Entity\School\SchoolClass;
+use App\Entity\School\Student;
+use App\Enum\Assessment\SubmissionStatus;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
+use Mcp\Exception\ToolCallException;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+
+/**
+ * Shared plumbing of the MCP admin tools: entity loading, validation and the arrays sent back to the client.
+ *
+ * The STDIO server is one long-running process, so every tool starts from a cleared entity manager:
+ * changes made meanwhile in the web UI are seen, and a failed flush does not break the next calls.
+ * Errors meant for the client are thrown as ToolCallException; anything else becomes an opaque internal error.
+ */
+abstract class AbstractAdminTools
+{
+    private const LABELS = [
+        Course::class => 'course',
+        Lesson::class => 'lesson',
+        SchoolClass::class => 'class',
+        Student::class => 'student',
+        Test::class => 'test',
+        Submission::class => 'submission',
+    ];
+
+    public function __construct(
+        private readonly ManagerRegistry $registry,
+        private readonly ValidatorInterface $validator,
+    ) {
+    }
+
+    protected function em(): EntityManagerInterface
+    {
+        /** @var EntityManagerInterface $em */
+        $em = $this->registry->getManager();
+        if (!$em->isOpen()) {
+            $this->registry->resetManager();
+            /** @var EntityManagerInterface $em */
+            $em = $this->registry->getManager();
+        }
+        $em->clear();
+
+        return $em;
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    protected function find(EntityManagerInterface $em, string $class, string $id): object
+    {
+        $label = self::LABELS[$class] ?? 'item';
+        if (!Uuid::isValid($id)) {
+            throw new ToolCallException(\sprintf('"%s" is not a valid %s id (a UUID is expected).', $id, $label));
+        }
+
+        return $em->find($class, Uuid::fromString($id))
+            ?? throw new ToolCallException(\sprintf('No %s with id %s.', $label, $id));
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     * @param list<string>    $ids
+     *
+     * @return list<T>
+     */
+    protected function findAll(EntityManagerInterface $em, string $class, array $ids): array
+    {
+        return array_values(array_map(fn (string $id) => $this->find($em, $class, $id), array_unique($ids)));
+    }
+
+    /** Validates the entities, then saves every pending change. */
+    protected function save(EntityManagerInterface $em, object ...$entities): void
+    {
+        $errors = [];
+        foreach ($entities as $entity) {
+            foreach ($this->validator->validate($entity) as $violation) {
+                $path = $violation->getPropertyPath();
+                $errors[] = ('' !== $path ? $path.': ' : '').$violation->getMessage();
+            }
+        }
+        if ([] !== $errors) {
+            throw new ToolCallException('Invalid data: '.implode(' ', $errors));
+        }
+
+        $em->flush();
+    }
+
+    /** Optional text: null keeps the current value, an empty string clears it. */
+    protected static function clearable(?string $value, ?string $current): ?string
+    {
+        if (null === $value) {
+            return $current;
+        }
+
+        return '' === trim($value) ? null : $value;
+    }
+
+    /** @return array<string, mixed> */
+    protected static function courseSummary(Course $course): array
+    {
+        return [
+            'id' => (string) $course->getId(),
+            'title' => $course->getTitle(),
+            'lessonCount' => $course->getLessons()->count(),
+            'classCount' => $course->getSchoolClasses()->count(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function lessonSummary(Lesson $lesson): array
+    {
+        return [
+            'id' => (string) $lesson->getId(),
+            'position' => $lesson->getPosition(),
+            'title' => $lesson->getTitle(),
+            'courseId' => (string) $lesson->getCourse()?->getId(),
+            'courseTitle' => $lesson->getCourse()?->getTitle(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function classSummary(SchoolClass $class): array
+    {
+        return [
+            'id' => (string) $class->getId(),
+            'name' => $class->getName(),
+            'language' => $class->getLanguage()?->value,
+            'courseId' => (string) $class->getCourse()?->getId(),
+            'courseTitle' => $class->getCourse()?->getTitle(),
+            'studentCount' => $class->getStudents()->count(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function studentSummary(Student $student): array
+    {
+        return [
+            'id' => (string) $student->getId(),
+            'lastName' => $student->getLastName(),
+            'firstName' => $student->getFirstName(),
+            'classes' => array_values($student->getSchoolClasses()->map(fn (SchoolClass $c) => ['id' => (string) $c->getId(), 'name' => $c->getName()])->toArray()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function testSummary(Test $test): array
+    {
+        return [
+            'id' => (string) $test->getId(),
+            'title' => $test->getTitle(),
+            'lessonCount' => $test->getLessons()->count(),
+            'submissionCount' => $test->countSubmissions(),
+            'toGradeCount' => $test->countSubmissions(SubmissionStatus::ToGrade),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected static function submissionSummary(Submission $submission, bool $withContent = false): array
+    {
+        $data = [
+            'id' => (string) $submission->getId(),
+            'testId' => (string) $submission->getTest()?->getId(),
+            'testTitle' => $submission->getTest()?->getTitle(),
+            'studentId' => (string) $submission->getStudent()?->getId(),
+            'student' => $submission->getStudent()?->getLastName().' '.$submission->getStudent()?->getFirstName(),
+            'status' => $submission->getStatus()->value,
+            'hasContent' => null !== $submission->getContent(),
+        ];
+        if ($withContent) {
+            $data['content'] = $submission->getContent();
+        }
+
+        return $data;
+    }
+}

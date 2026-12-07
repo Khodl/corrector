@@ -1,0 +1,8 @@
+{
+    "mcpServers": {
+        "corrector": {
+            "command": "php",
+            "args": ["bin/console", "mcp:server"]
+        }
+    }
+}
