@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * A test given to students. It covers zero, one or several lessons (possibly from different courses),
- * and each student hands in at most one submission for it.
+ * and each student hands in at most one submission for it, alone or in a group.
  */
 #[ORM\Entity(repositoryClass: TestRepository::class)]
 class Test

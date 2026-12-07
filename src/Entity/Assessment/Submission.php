@@ -7,18 +7,19 @@ use App\Entity\Trait\TimestampableTrait;
 use App\Entity\Trait\UuidTrait;
 use App\Enum\Assessment\SubmissionStatus;
 use App\Repository\Assessment\SubmissionRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * What one student handed in for one test: at most one submission per student and test.
+ * What a student, or a group of students, handed in for one test.
+ * Each student has at most one submission per test, alone or in a group (checked on validation).
  */
 #[ORM\Entity(repositoryClass: SubmissionRepository::class)]
-#[ORM\UniqueConstraint(columns: ['test_id', 'student_id'])]
 #[ORM\Index(columns: ['status'])]
-#[UniqueEntity(fields: ['test', 'student'], message: 'submission.already_exists', errorPath: 'student')]
 class Submission
 {
     use UuidTrait;
@@ -29,10 +30,15 @@ class Submission
     #[Assert\NotNull]
     private ?Test $test = null;
 
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    #[Assert\NotNull]
-    private ?Student $student = null;
+    /**
+     * The student who handed it in, or the members of the group: at least one.
+     *
+     * @var Collection<int, Student>
+     */
+    #[ORM\ManyToMany(targetEntity: Student::class)]
+    #[ORM\OrderBy(['lastName' => 'ASC', 'firstName' => 'ASC'])]
+    #[Assert\Count(min: 1, minMessage: 'submission.students_required')]
+    private Collection $students;
 
     #[ORM\Column(length: 20, enumType: SubmissionStatus::class)]
     #[Assert\NotNull]
@@ -41,6 +47,11 @@ class Submission
     /** The student's answer as text; empty when it was handed in on paper or as a file. */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $content = null;
+
+    public function __construct()
+    {
+        $this->students = new ArrayCollection();
+    }
 
     public function getTest(): ?Test
     {
@@ -54,16 +65,72 @@ class Submission
         return $this;
     }
 
-    public function getStudent(): ?Student
+    /**
+     * @return Collection<int, Student>
+     */
+    public function getStudents(): Collection
     {
-        return $this->student;
+        return $this->students;
     }
 
-    public function setStudent(?Student $student): static
+    public function addStudent(Student $student): static
     {
-        $this->student = $student;
+        if (!$this->students->contains($student)) {
+            $this->students->add($student);
+        }
 
         return $this;
+    }
+
+    public function removeStudent(Student $student): static
+    {
+        $this->students->removeElement($student);
+
+        return $this;
+    }
+
+    public function isGroup(): bool
+    {
+        return $this->students->count() > 1;
+    }
+
+    /** "Dupré Élodie, Smith Anna", in alphabetical order. */
+    public function getStudentNames(): string
+    {
+        $names = $this->students->map(fn (Student $s) => $s->getLastName().' '.$s->getFirstName())->toArray();
+        sort($names);
+
+        return implode(', ', $names);
+    }
+
+    /**
+     * A student hands in at most one submission per test, alone or in a group.
+     */
+    #[Assert\Callback]
+    public function validateOneSubmissionPerStudent(ExecutionContextInterface $context): void
+    {
+        if (null === $this->test) {
+            return;
+        }
+
+        $taken = [];
+        foreach ($this->test->getSubmissions() as $other) {
+            if ($other === $this) {
+                continue;
+            }
+            foreach ($other->getStudents() as $student) {
+                if ($this->students->contains($student)) {
+                    $taken[] = $student->getLastName().' '.$student->getFirstName();
+                }
+            }
+        }
+
+        if ([] !== $taken) {
+            $context->buildViolation('submission.already_exists')
+                ->setParameter('{{ students }}', implode(', ', array_unique($taken)))
+                ->atPath('students')
+                ->addViolation();
+        }
     }
 
     public function getStatus(): SubmissionStatus

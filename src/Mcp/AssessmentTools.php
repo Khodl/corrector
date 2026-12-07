@@ -41,7 +41,7 @@ final class AssessmentTools extends AbstractAdminTools
     {
         $test = $this->find($this->em(), Test::class, $id);
         $submissions = $test->getSubmissions()->toArray();
-        usort($submissions, fn (Submission $a, Submission $b) => [$a->getStudent()?->getLastName(), $a->getStudent()?->getFirstName()] <=> [$b->getStudent()?->getLastName(), $b->getStudent()?->getFirstName()]);
+        usort($submissions, fn (Submission $a, Submission $b) => $a->getStudentNames() <=> $b->getStudentNames());
 
         return self::testSummary($test) + [
             'description' => $test->getDescription(),
@@ -129,7 +129,7 @@ final class AssessmentTools extends AbstractAdminTools
     }
 
     /**
-     * Gets a submission with the student's full answer.
+     * Gets a submission with its students and their full answer.
      *
      * @param string $id Submission id
      *
@@ -142,24 +142,27 @@ final class AssessmentTools extends AbstractAdminTools
     }
 
     /**
-     * Records a student's submission for a test. A student has at most one submission per test.
+     * Records a submission for a test, handed in by one student or by a group of students together.
+     * A student has at most one submission per test, alone or in a group.
      *
-     * @param string           $testId    Test id
-     * @param string           $studentId Student id
-     * @param string|null      $content   The answer as text; leave empty for a paper copy
-     * @param SubmissionStatus $status    Whether it is graded yet
+     * @param string           $testId     Test id
+     * @param list<string>     $studentIds Id of the student, or ids of every member of the group (at least one)
+     * @param string|null      $content    The answer as text; leave empty for a paper copy
+     * @param SubmissionStatus $status     Whether it is graded yet
      *
      * @return array<string, mixed>
      */
     #[McpTool(name: 'create_submission')]
-    public function createSubmission(string $testId, string $studentId, ?string $content = null, SubmissionStatus $status = SubmissionStatus::ToGrade): array
+    public function createSubmission(string $testId, #[Schema(items: ['type' => 'string'], minItems: 1)] array $studentIds, ?string $content = null, SubmissionStatus $status = SubmissionStatus::ToGrade): array
     {
         $em = $this->em();
         $test = $this->find($em, Test::class, $testId);
         $submission = (new Submission())
-            ->setStudent($this->find($em, Student::class, $studentId))
             ->setStatus($status)
             ->setContent(self::clearable($content, null));
+        foreach ($this->findAll($em, Student::class, $studentIds) as $student) {
+            $submission->addStudent($student);
+        }
         $test->addSubmission($submission);
         $em->persist($submission);
         $this->save($em, $submission);
@@ -169,20 +172,33 @@ final class AssessmentTools extends AbstractAdminTools
 
     /**
      * Updates a submission, typically to mark it graded. Omitted fields keep their value; an empty content clears it.
+     * studentIds, when given, replaces the whole group (at least one student).
      *
-     * @param string                $id      Submission id
-     * @param SubmissionStatus|null $status  New status
-     * @param string|null           $content New answer text, or "" to clear it
+     * @param string                $id         Submission id
+     * @param SubmissionStatus|null $status     New status
+     * @param string|null           $content    New answer text, or "" to clear it
+     * @param list<string>|null     $studentIds Ids of all the students who handed it in
      *
      * @return array<string, mixed>
      */
     #[McpTool(name: 'update_submission', annotations: new ToolAnnotations(idempotentHint: true))]
-    public function updateSubmission(string $id, ?SubmissionStatus $status = null, ?string $content = null): array
+    public function updateSubmission(string $id, ?SubmissionStatus $status = null, ?string $content = null, #[Schema(items: ['type' => 'string'])] ?array $studentIds = null): array
     {
         $em = $this->em();
         $submission = $this->find($em, Submission::class, $id);
         if (null !== $status) {
             $submission->setStatus($status);
+        }
+        if (null !== $studentIds) {
+            $students = $this->findAll($em, Student::class, $studentIds);
+            foreach ($submission->getStudents()->toArray() as $student) {
+                if (!\in_array($student, $students, true)) {
+                    $submission->removeStudent($student);
+                }
+            }
+            foreach ($students as $student) {
+                $submission->addStudent($student);
+            }
         }
         $submission->setContent(self::clearable($content, $submission->getContent()));
         $this->save($em, $submission);

@@ -176,8 +176,8 @@ abstract class AbstractAdminTools
             'id' => (string) $submission->getId(),
             'testId' => (string) $submission->getTest()?->getId(),
             'testTitle' => $submission->getTest()?->getTitle(),
-            'studentId' => (string) $submission->getStudent()?->getId(),
-            'student' => $submission->getStudent()?->getLastName().' '.$submission->getStudent()?->getFirstName(),
+            'students' => array_values($submission->getStudents()->map(fn (Student $s) => ['id' => (string) $s->getId(), 'name' => $s->getLastName().' '.$s->getFirstName()])->toArray()),
+            'isGroup' => $submission->isGroup(),
             'status' => $submission->getStatus()->value,
             'hasContent' => null !== $submission->getContent(),
         ];

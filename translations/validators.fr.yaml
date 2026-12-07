@@ -1,2 +1,3 @@
 submission:
-    already_exists: Cet élève a déjà un rendu pour ce test.
+    already_exists: 'Déjà un rendu pour ce test : {{ students }}.'
+    students_required: Choisissez au moins un élève.

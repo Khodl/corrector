@@ -45,8 +45,8 @@ class TestTest extends TestCase
     public function testSubmissionsAreCountedByStatus(): void
     {
         $test = (new Test())->setTitle('Contrôle — tableaux');
-        $graded = (new Submission())->setStudent((new Student())->setLastName('Lefèvre')->setFirstName('Zoé'))->setStatus(SubmissionStatus::Graded);
-        $toGrade = (new Submission())->setStudent((new Student())->setLastName('Smith')->setFirstName('Jack'));
+        $graded = (new Submission())->addStudent((new Student())->setLastName('Lefèvre')->setFirstName('Zoé'))->setStatus(SubmissionStatus::Graded);
+        $toGrade = (new Submission())->addStudent((new Student())->setLastName('Smith')->setFirstName('Jack'));
 
         $test->addSubmission($graded)->addSubmission($toGrade);
 

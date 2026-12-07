@@ -73,8 +73,9 @@ submission:
     edit: Edit submission
     empty: No submissions.
     test: Test
-    student: Student
-    student_placeholder: Choose a student
+    students: Students
+    students_help: One student, or every member of the group that handed it in together.
+    group: group
     status_field: Status
     content: Content
     back_to_test: Back to the test

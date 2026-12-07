@@ -26,15 +26,15 @@
     <table>
         <thead>
             <tr>
-                <th>{{ 'submission.student'|trans }}</th>
+                <th>{{ 'submission.students'|trans }}</th>
                 <th>{{ 'submission.status_field'|trans }}</th>
                 <th></th>
             </tr>
         </thead>
         <tbody>
-        {% for submission in test.submissions|sort((a, b) => [a.student.lastName, a.student.firstName] <=> [b.student.lastName, b.student.firstName]) %}
+        {% for submission in test.submissions|sort((a, b) => a.studentNames <=> b.studentNames) %}
             <tr>
-                <td>{{ submission.student.lastName }} {{ submission.student.firstName }}</td>
+                <td>{{ submission.studentNames }}{% if submission.group %} <small>({{ 'submission.group'|trans }})</small>{% endif %}</td>
                 <td>{{ submission.status.label|trans }}</td>
                 <td>
                     <a href="{{ path('app_submission_edit', {id: submission.id}) }}">{{ 'action.edit'|trans }}</a>

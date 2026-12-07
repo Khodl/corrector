@@ -20,26 +20,30 @@ class SubmissionType extends AbstractType
     {
         /** @var Submission $submission */
         $submission = $builder->getData();
-        $isNew = null === $submission->getId();
 
         $builder
-            ->add('student', EntityType::class, [
-                'label' => 'submission.student',
+            ->add('students', EntityType::class, [
+                'label' => 'submission.students',
+                'help' => 'submission.students_help',
                 'class' => Student::class,
-                // A new submission only offers the students who have not handed anything in for this test yet.
-                'query_builder' => function (EntityRepository $r) use ($submission, $isNew) {
+                // Only the students who have not handed anything else in for this test (alone or in another group).
+                'query_builder' => function (EntityRepository $r) use ($submission) {
                     $qb = $r->createQueryBuilder('st')->orderBy('st.lastName', 'ASC')->addOrderBy('st.firstName', 'ASC');
-                    if ($isNew && null !== $submission->getTest()?->getId()) {
-                        $qb->andWhere('st.id NOT IN (SELECT IDENTITY(s.student) FROM '.Submission::class.' s WHERE s.test = :test)')
+                    if (null !== $submission->getTest()?->getId()) {
+                        $taken = 'SELECT groupMember.id FROM '.Submission::class.' other JOIN other.students groupMember WHERE other.test = :test';
+                        if (null !== $submission->getId()) {
+                            $taken .= ' AND other.id <> :current';
+                            $qb->setParameter('current', $submission->getId(), UuidType::NAME);
+                        }
+                        $qb->andWhere('st.id NOT IN ('.$taken.')')
                             ->setParameter('test', $submission->getTest()->getId(), UuidType::NAME);
                     }
 
                     return $qb;
                 },
                 'choice_label' => fn (Student $s) => $s->getLastName().' '.$s->getFirstName(),
-                'placeholder' => 'submission.student_placeholder',
-                // The student of an existing submission does not change.
-                'disabled' => !$isNew,
+                'multiple' => true,
+                'expanded' => true,
             ])
             ->add('status', EnumType::class, [
                 'label' => 'submission.status_field',

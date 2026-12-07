@@ -7,16 +7,28 @@ use App\Entity\Course\Course;
 use App\Entity\School\SchoolClass;
 use App\Entity\School\Student;
 use App\Enum\School\Language;
+use App\Repository\Assessment\SubmissionRepository;
+use App\School\StudentRemover;
+use Doctrine\Persistence\ManagerRegistry;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\ToolAnnotations;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * MCP tools for classes and students.
  */
 final class SchoolTools extends AbstractAdminTools
 {
+    public function __construct(
+        ManagerRegistry $registry,
+        ValidatorInterface $validator,
+        private readonly StudentRemover $studentRemover,
+    ) {
+        parent::__construct($registry, $validator);
+    }
+
     /**
      * Lists every class with its language, its courses and its number of students.
      *
@@ -203,7 +215,7 @@ final class SchoolTools extends AbstractAdminTools
     }
 
     /**
-     * Gets a student, their classes and their submissions (without content).
+     * Gets a student, their classes and their submissions, alone or in a group (without content).
      *
      * @param string $id Student id
      *
@@ -214,7 +226,9 @@ final class SchoolTools extends AbstractAdminTools
     {
         $em = $this->em();
         $student = $this->find($em, Student::class, $id);
-        $submissions = $em->getRepository(Submission::class)->findBy(['student' => $student], ['createdAt' => 'ASC']);
+        /** @var SubmissionRepository $repository */
+        $repository = $em->getRepository(Submission::class);
+        $submissions = $repository->findByStudent($student);
 
         return self::studentSummary($student) + [
             'submissions' => array_map(self::submissionSummary(...), $submissions),
@@ -270,7 +284,7 @@ final class SchoolTools extends AbstractAdminTools
     }
 
     /**
-     * Deletes a student, and with them all their submissions.
+     * Deletes a student with the submissions they handed in alone. Their group submissions are kept for the other members.
      *
      * @param string $id Student id
      *
@@ -279,11 +293,8 @@ final class SchoolTools extends AbstractAdminTools
     #[McpTool(name: 'delete_student', annotations: new ToolAnnotations(destructiveHint: true))]
     public function deleteStudent(string $id): array
     {
-        $em = $this->em();
-        $student = $this->find($em, Student::class, $id);
-        $submissionCount = $em->getRepository(Submission::class)->count(['student' => $student]);
-        $em->remove($student);
-        $em->flush();
+        $student = $this->find($this->em(), Student::class, $id);
+        $submissionCount = $this->studentRemover->remove($student);
 
         return ['deleted' => $id, 'name' => $student->getFullName(), 'deletedSubmissions' => $submissionCount];
     }

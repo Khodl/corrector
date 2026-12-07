@@ -73,8 +73,9 @@ submission:
     edit: Modifier le rendu
     empty: Aucun rendu.
     test: Test
-    student: Élève
-    student_placeholder: Choisir un élève
+    students: Élèves
+    students_help: Un élève, ou tous les membres du groupe qui l'a rendu ensemble.
+    group: groupe
     status_field: Statut
     content: Contenu
     back_to_test: Retour au test

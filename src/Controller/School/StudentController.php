@@ -5,6 +5,7 @@ namespace App\Controller\School;
 use App\Entity\School\Student;
 use App\Form\School\StudentType;
 use App\Repository\School\StudentRepository;
+use App\School\StudentRemover;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,11 +57,10 @@ final class StudentController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_student_delete', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
-    public function delete(Request $request, Student $student, EntityManagerInterface $em): Response
+    public function delete(Request $request, Student $student, StudentRemover $remover): Response
     {
         if ($this->isCsrfTokenValid('delete'.$student->getId(), $request->getPayload()->getString('_token'))) {
-            $em->remove($student);
-            $em->flush();
+            $remover->remove($student);
         }
 
         return $this->redirectToRoute('app_student_index', [], Response::HTTP_SEE_OTHER);
