@@ -3,6 +3,7 @@
 namespace App\Mcp;
 
 use App\Assessment\GradeScale;
+use App\Entity\File\InboxFile;
 use App\Entity\File\StoredFile;
 use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
@@ -15,6 +16,11 @@ use App\Enum\Assessment\SubmissionStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Mcp\Exception\ToolCallException;
+use Mcp\Schema\Content\BlobResourceContents;
+use Mcp\Schema\Content\Content;
+use Mcp\Schema\Content\EmbeddedResource;
+use Mcp\Schema\Content\ImageContent;
+use Mcp\Schema\Content\TextContent;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -36,7 +42,11 @@ abstract class AbstractAdminTools
         Test::class => 'test',
         GradingSection::class => 'grading section',
         Submission::class => 'submission',
+        InboxFile::class => 'inbox file',
     ];
+
+    private const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+    private const TEXT_TYPES = ['application/json', 'application/xml', 'application/javascript', 'application/x-php', 'application/x-httpd-php', 'application/sql', 'application/x-sh', 'application/x-yaml'];
 
     private GradeScale $gradeScale;
 
@@ -203,6 +213,28 @@ abstract class AbstractAdminTools
             'weight' => $section->getWeight(),
             'optional' => $section->isOptional(),
         ];
+    }
+
+    /**
+     * A file for the client: its description (JSON), then its content: text files as text, images as images,
+     * other files (PDF…) as an embedded resource.
+     *
+     * @param array<string, mixed> $summary
+     *
+     * @return list<Content>
+     */
+    protected static function fileContents(array $summary, StoredFile $file, string $data, string $uri): array
+    {
+        $mimeType = (string) $file->getMimeType();
+        $header = new TextContent(json_encode($summary, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
+        if ((str_starts_with($mimeType, 'text/') || \in_array($mimeType, self::TEXT_TYPES, true)) && mb_check_encoding($data, 'UTF-8')) {
+            return [$header, new TextContent($data)];
+        }
+        if (\in_array($mimeType, self::IMAGE_TYPES, true)) {
+            return [$header, new ImageContent(base64_encode($data), $mimeType)];
+        }
+
+        return [$header, new EmbeddedResource(new BlobResourceContents($uri, $mimeType, base64_encode($data)))];
     }
 
     /** @return array<string, mixed> */

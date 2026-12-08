@@ -8,6 +8,13 @@ framework:
     #esi: true
     #fragments: true
 
+when@prod:
+    framework:
+        # Heroku's router is the only way in: trust it, so the app knows the request came over HTTPS
+        # (absolute URLs, such as the inbox page link given through MCP, then start with https://).
+        trusted_proxies: '127.0.0.1,REMOTE_ADDR'
+        trusted_headers: ['x-forwarded-for', 'x-forwarded-port', 'x-forwarded-proto']
+
 when@test:
     framework:
         test: true

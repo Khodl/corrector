@@ -9,9 +9,9 @@ use App\Form\Assessment\SubmissionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use App\File\FileContentMissingException;
+use App\File\FileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
@@ -78,18 +78,7 @@ final class SubmissionController extends AbstractController
             throw $this->createNotFoundException($e->getMessage(), $e);
         }
 
-        $response = new Response($content, Response::HTTP_OK, ['Content-Type' => (string) $file->getMimeType()]);
-        // Inline for PDFs and images (read in the browser), attachment otherwise; never run as HTML.
-        $inline = 'application/pdf' === $file->getMimeType() || \in_array($file->getMimeType(), ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true);
-        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
-            $inline ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-            (string) $file->getOriginalName(),
-            'file',
-        ));
-        $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->setPrivate();
-
-        return $response;
+        return FileResponse::create($file, $content);
     }
 
     #[Route('/submissions/{id}/files/{fileId}/remove', name: 'app_submission_file_remove', requirements: ['id' => Requirement::UUID, 'fileId' => Requirement::UUID], methods: ['POST'])]

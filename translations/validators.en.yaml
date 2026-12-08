@@ -13,3 +13,6 @@ section_score:
 
 grading_section:
     below_scores: '{{ students }} already got {{ points }} points in "{{ section }}": lower their points first.'
+
+inbox:
+    no_file: Choose at least one file.

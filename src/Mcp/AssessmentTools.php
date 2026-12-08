@@ -14,11 +14,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Exception\ToolCallException;
-use Mcp\Schema\Content\BlobResourceContents;
 use Mcp\Schema\Content\Content;
-use Mcp\Schema\Content\EmbeddedResource;
-use Mcp\Schema\Content\ImageContent;
-use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\ToolAnnotations;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -27,8 +23,6 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  */
 final class AssessmentTools extends AbstractAdminTools
 {
-    private const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-    private const TEXT_TYPES = ['application/json', 'application/xml', 'application/javascript', 'application/x-php', 'application/x-httpd-php', 'application/sql', 'application/x-sh', 'application/x-yaml'];
 
     public function __construct(
         ManagerRegistry $registry,
@@ -309,7 +303,7 @@ final class AssessmentTools extends AbstractAdminTools
 
     /**
      * Records a submission for a test, handed in by one student or by a group of students together.
-     * A student has at most one submission per test, alone or in a group. Attach files with add_submission_file.
+     * A student has at most one submission per test, alone or in a group. Attach files with add_submission_files, or from the inbox with attach_inbox_files.
      *
      * @param string           $testId     Test id
      * @param list<string>     $studentIds Id of the student, or ids of every member of the group (at least one)
@@ -550,20 +544,7 @@ final class AssessmentTools extends AbstractAdminTools
             throw new ToolCallException($e->getMessage());
         }
 
-        $mimeType = (string) $file->getMimeType();
-        $header = new TextContent(json_encode(self::fileSummary($file), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
-        if ((str_starts_with($mimeType, 'text/') || \in_array($mimeType, self::TEXT_TYPES, true)) && mb_check_encoding($data, 'UTF-8')) {
-            return [$header, new TextContent($data)];
-        }
-        if (\in_array($mimeType, self::IMAGE_TYPES, true)) {
-            return [$header, new ImageContent(base64_encode($data), $mimeType)];
-        }
-
-        return [$header, new EmbeddedResource(new BlobResourceContents(
-            \sprintf('corrector://submissions/%s/files/%s', $submissionId, $fileId),
-            $mimeType,
-            base64_encode($data),
-        ))];
+        return self::fileContents(self::fileSummary($file), $file, $data, \sprintf('corrector://submissions/%s/files/%s', $submissionId, $fileId));
     }
 
     /**

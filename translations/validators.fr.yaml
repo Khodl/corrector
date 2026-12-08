@@ -13,3 +13,6 @@ section_score:
 
 grading_section:
     below_scores: '{{ students }} a déjà {{ points }} points pour « {{ section }} » : baissez d''abord ses points.'
+
+inbox:
+    no_file: Choisissez au moins un fichier.

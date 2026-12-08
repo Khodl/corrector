@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'inbox.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'inbox.title'|trans }}</h1>
+    <p>{{ 'inbox.intro'|trans }}</p>
+
+    {{ form_start(form) }}
+        {{ form_row(form.files) }}
+        <button type="submit">{{ 'inbox.upload'|trans }}</button>
+    {{ form_end(form) }}
+
+    <h2>{{ 'inbox.waiting'|trans({'%count%': files|length}) }}</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>{{ 'inbox.file_name'|trans }}</th>
+                <th>{{ 'inbox.origin'|trans }}</th>
+                <th>{{ 'inbox.size'|trans }}</th>
+                <th>{{ 'inbox.added_at'|trans }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for file in files %}
+            <tr>
+                <td><a href="{{ path('app_inbox_file', {id: file.id}) }}">{{ file.fileName }}</a> <small>{{ file.storedFile.mimeType }}</small></td>
+                <td>{{ file.origin ?? '—' }}</td>
+                <td>{{ file.storedFile.sizeInKb }} Ko</td>
+                <td>{{ file.createdAt|date('d/m/Y H:i') }}</td>
+                <td>
+                    <form method="post" action="{{ path('app_inbox_discard', {id: file.id}) }}" onsubmit="return confirm('{{ 'inbox.discard_confirm'|trans|e('js') }}')">
+                        <input type="hidden" name="_token" value="{{ csrf_token('discard' ~ file.id) }}">
+                        <button type="submit">{{ 'inbox.discard'|trans }}</button>
+                    </form>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">{{ 'inbox.empty'|trans }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

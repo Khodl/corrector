@@ -3,8 +3,10 @@
 namespace App\Assessment;
 
 use App\Entity\Assessment\Submission;
+use App\Entity\File\InboxFile;
 use App\Entity\File\StoredFile;
 use App\File\FileStorage;
+use App\File\Inbox;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -13,8 +15,10 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class SubmissionFiles
 {
-    public function __construct(private readonly FileStorage $fileStorage)
-    {
+    public function __construct(
+        private readonly FileStorage $fileStorage,
+        private readonly Inbox $inbox,
+    ) {
     }
 
     /** How many more files the submission can take. */
@@ -47,6 +51,48 @@ class SubmissionFiles
         $file = $this->fileStorage->store($upload->getPathname(), $fileName);
 
         return $this->attach($submission, $file);
+    }
+
+    /**
+     * Attaches files waiting in the inbox, all or none, and takes them out of the inbox. With $replaceExisting,
+     * the submission's current files are removed first. Not flushed.
+     *
+     * @param list<InboxFile> $inboxFiles
+     *
+     * @return list<string> names of the files removed from the submission
+     *
+     * @throws \InvalidArgumentException when they do not fit in the test's limit
+     */
+    public function attachFromInbox(Submission $submission, array $inboxFiles, bool $replaceExisting = false): array
+    {
+        $current = $submission->getFiles()->toArray();
+        // The same content twice counts once.
+        $incoming = [];
+        foreach ($inboxFiles as $inboxFile) {
+            $stored = $inboxFile->getStoredFile();
+            if (null !== $stored && ($replaceExisting || !$submission->getFiles()->contains($stored))) {
+                $incoming[spl_object_id($stored)] = $stored;
+            }
+        }
+        $this->checkRoomFor($submission, \count($incoming), $replaceExisting ? \count($current) : 0);
+
+        $removed = [];
+        if ($replaceExisting) {
+            foreach ($current as $file) {
+                if (!\in_array($file, $incoming, true)) {
+                    $removed[] = (string) $file->getOriginalName();
+                }
+                $submission->removeFile($file);
+            }
+        }
+        foreach ($incoming as $stored) {
+            $submission->addFile($stored);
+        }
+        foreach ($inboxFiles as $inboxFile) {
+            $this->inbox->take($inboxFile);
+        }
+
+        return $removed;
     }
 
     /**

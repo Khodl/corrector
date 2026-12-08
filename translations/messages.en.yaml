@@ -3,6 +3,7 @@ nav:
     classes: Classes
     students: Students
     tests: Tests
+    inbox: Inbox
 
 action:
     save: Save
@@ -102,6 +103,23 @@ submission:
     file_content_missing: content missing — upload it again
     grade_pending: every section needs its points
     back_to_test: Back to the test
+
+inbox:
+    title: Inbox
+    intro: "Drop the files handed in here, one by one or in ZIP archives (e.g. a download of every submission). Then ask Claude to attach them to the right submissions."
+    files: Files or ZIP archives
+    files_help: 10 MB at most per file, 64 MB per archive. Folders and system files in archives are left out.
+    upload: Upload
+    waiting: "{0} No file waiting|{1} One file waiting|]1,Inf[ %count% files waiting"
+    file_name: File
+    origin: From
+    size: Size
+    added_at: Added
+    discard: Discard
+    discard_confirm: Discard this file?
+    empty: The inbox is empty.
+    added: "{1} One file added to the inbox.|]1,Inf[ %count% files added to the inbox."
+    skipped: "Left out — %reason%"
 
 grading_section:
     title: Section

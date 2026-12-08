@@ -6,7 +6,9 @@ use App\Assessment\SubmissionFiles;
 use App\Entity\Assessment\Submission;
 use App\Entity\Assessment\Test;
 use App\Entity\File\StoredFile;
+use App\Entity\File\InboxFile;
 use App\File\FileStorage;
+use App\File\Inbox;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Validation;
@@ -23,7 +25,7 @@ class SubmissionFilesTest extends TestCase
             ->willReturn($stored);
 
         $submission = self::submission(maxFiles: 1);
-        $file = (new SubmissionFiles($storage))->attachContent($submission, 'Réponse : O(n)', '../../etc/copie élève.txt', 'text/plain');
+        $file = (new SubmissionFiles($storage, $this->createStub(Inbox::class)))->attachContent($submission, 'Réponse : O(n)', '../../etc/copie élève.txt', 'text/plain');
 
         self::assertSame($stored, $file);
         self::assertTrue($submission->getFiles()->contains($stored));
@@ -46,14 +48,14 @@ class SubmissionFilesTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
-        (new SubmissionFiles($storage))->attachContent(self::submission(maxFiles: 1), 'x', $fileName);
+        (new SubmissionFiles($storage, $this->createStub(Inbox::class)))->attachContent(self::submission(maxFiles: 1), 'x', $fileName);
     }
 
     public function testOneFileByDefault(): void
     {
         $storage = $this->createStub(FileStorage::class);
         $storage->method('storeContent')->willReturnCallback(fn (string $c, string $name) => self::file($name));
-        $files = new SubmissionFiles($storage);
+        $files = new SubmissionFiles($storage, $this->createStub(Inbox::class));
         $submission = self::submission();
 
         self::assertSame(1, $submission->getMaxFiles(), 'A new test accepts one file.');
@@ -69,7 +71,7 @@ class SubmissionFilesTest extends TestCase
 
     public function testRoomForSeveralFilesWithOrWithoutReplacing(): void
     {
-        $files = new SubmissionFiles($this->createStub(FileStorage::class));
+        $files = new SubmissionFiles($this->createStub(FileStorage::class), $this->createStub(Inbox::class));
         $submission = self::submission(maxFiles: 3);
         $submission->addFile(self::file('schéma.pdf'))->addFile(self::file('code.php'));
 
@@ -85,13 +87,56 @@ class SubmissionFilesTest extends TestCase
         $same = self::file('copie.pdf');
         $storage = $this->createStub(FileStorage::class);
         $storage->method('storeContent')->willReturn($same);
-        $files = new SubmissionFiles($storage);
+        $files = new SubmissionFiles($storage, $this->createStub(Inbox::class));
         $submission = self::submission(maxFiles: 1);
 
         $files->attachContent($submission, '%PDF', 'copie.pdf');
         $files->attachContent($submission, '%PDF', 'copie (1).pdf');
 
         self::assertCount(1, $submission->getFiles());
+    }
+
+    public function testInboxFilesAreAttachedAllOrNothingAndLeaveTheInbox(): void
+    {
+        $inbox = $this->createMock(Inbox::class);
+        $files = new SubmissionFiles($this->createStub(FileStorage::class), $inbox);
+        $submission = self::submission(maxFiles: 2);
+        $old = self::file('ancienne-copie.pdf');
+        $submission->addFile($old);
+        $pdf = self::inboxFile('copie élève.pdf');
+        $php = self::inboxFile('index.php');
+
+        $inbox->expects(self::exactly(2))->method('take');
+
+        try {
+            $files->attachFromInbox($submission, [$pdf, $php]);
+            self::fail('1 + 2 files do not fit in 2.');
+        } catch (\InvalidArgumentException) {
+            self::assertSame([$old], $submission->getFiles()->toArray(), 'Nothing changed.');
+        }
+
+        $removed = $files->attachFromInbox($submission, [$pdf, $php], replaceExisting: true);
+
+        self::assertSame(['ancienne-copie.pdf'], $removed);
+        self::assertSame([$pdf->getStoredFile(), $php->getStoredFile()], array_values($submission->getFiles()->toArray()));
+    }
+
+    public function testSameInboxContentTwiceCountsOnce(): void
+    {
+        $files = new SubmissionFiles($this->createStub(FileStorage::class), $this->createStub(Inbox::class));
+        $submission = self::submission(maxFiles: 1);
+        $stored = self::file('copie.pdf');
+        $first = (new InboxFile())->setStoredFile($stored)->setFileName('copie.pdf');
+        $again = (new InboxFile())->setStoredFile($stored)->setFileName('copie (1).pdf');
+
+        $files->attachFromInbox($submission, [$first, $again]);
+
+        self::assertCount(1, $submission->getFiles());
+    }
+
+    private static function inboxFile(string $name): InboxFile
+    {
+        return (new InboxFile())->setStoredFile(self::file($name))->setFileName($name);
     }
 
     public function testValidationRefusesMoreFilesThanTheTestAccepts(): void

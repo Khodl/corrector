@@ -18,6 +18,10 @@ mcp:
                 yourself: give the points.
                 A submission can have files, as many as its test accepts (maxFiles, 1 by default): attach one or several with
                 add_submission_files, read one with get_submission_file. It also has the teacher's notes.
+                The inbox holds files the teacher uploaded in bulk (one by one or in ZIP archives) on the web page that
+                list_inbox links to. To sort it: list_inbox, find each file's student(s) from its name, its origin (folder
+                names in archives) or its content (read_inbox_file), find or create their submission for the right test,
+                then attach_inbox_files. Ask the teacher when a file's owner or test is unclear; never guess.
                 Every id is a UUID: find them with the list_* and get_* tools before updating or deleting.
                 Content is in French and English, often mixed: keep accents and never translate it unless asked.
                 In update_* tools, an omitted field keeps its value and "" clears an optional text.

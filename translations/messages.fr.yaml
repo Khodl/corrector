@@ -3,6 +3,7 @@ nav:
     classes: Classes
     students: Élèves
     tests: Tests
+    inbox: Boîte de dépôt
 
 action:
     save: Enregistrer
@@ -102,6 +103,23 @@ submission:
     file_content_missing: contenu manquant — renvoyez le fichier
     grade_pending: il manque des points dans certaines parties
     back_to_test: Retour au test
+
+inbox:
+    title: Boîte de dépôt
+    intro: "Déposez ici les fichiers rendus, un par un ou en archives ZIP (par exemple le téléchargement de tous les rendus). Demandez ensuite à Claude de les rattacher aux bons rendus."
+    files: Fichiers ou archives ZIP
+    files_help: 10 Mo maximum par fichier, 64 Mo par archive. Les dossiers et fichiers système des archives sont ignorés.
+    upload: Envoyer
+    waiting: "{0} Aucun fichier en attente|{1} Un fichier en attente|]1,Inf[ %count% fichiers en attente"
+    file_name: Fichier
+    origin: Provenance
+    size: Taille
+    added_at: Ajouté le
+    discard: Supprimer
+    discard_confirm: Supprimer ce fichier ?
+    empty: La boîte de dépôt est vide.
+    added: "{1} Un fichier ajouté à la boîte de dépôt.|]1,Inf[ %count% fichiers ajoutés à la boîte de dépôt."
+    skipped: "Ignoré — %reason%"
 
 grading_section:
     title: Partie
