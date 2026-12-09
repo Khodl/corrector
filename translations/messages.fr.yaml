@@ -82,6 +82,8 @@ test:
     no_lessons: Rattaché à aucune leçon.
     submissions: Rendus
     to_grade_count: "%count% à corriger"
+    to_review_count: "%count% à revoir"
+    correction_changed_at: "Consignes ou barème modifiés le %date%"
 
 submission:
     new: Nouveau rendu
@@ -117,6 +119,7 @@ submission:
     file_content_missing: contenu manquant — renvoyez le fichier
     grade_pending: il manque des points dans certaines parties
     back_to_test: Retour au test
+    to_review_warning: "Corrigé le %graded_at%, mais les consignes ou le barème ont changé le %changed_at% : revoyez la correction, puis repassez-le en « Corrigé »."
 
 inbox:
     title: Boîte de dépôt
@@ -147,6 +150,7 @@ grading_section:
 submission_status:
     to_grade: À corriger
     graded: Corrigé
+    to_review: À revoir
 
 ai_question:
     status:

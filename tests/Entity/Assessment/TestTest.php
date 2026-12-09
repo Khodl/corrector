@@ -2,6 +2,7 @@
 
 namespace App\Tests\Entity\Assessment;
 
+use App\Entity\Assessment\GradingSection;
 use App\Entity\Assessment\Submission;
 use App\Entity\Assessment\Test;
 use App\Entity\Course\Course;
@@ -60,5 +61,55 @@ class TestTest extends TestCase
         $test->removeSubmission($graded);
 
         self::assertSame(0, $test->countSubmissions(SubmissionStatus::Graded));
+    }
+
+    public function testChangingTheCorrectionPutsGradedSubmissionsToReview(): void
+    {
+        $test = (new Test())->setTitle('Contrôle — boucles')->setGradingInstructions("Accepter for comme while.");
+        $section = (new GradingSection())->setTitle('Logique')->setWeight(10);
+        $test->addGradingSection($section);
+        $graded = (new Submission())->setStatus(SubmissionStatus::Graded);
+        $toGrade = new Submission();
+        $test->addSubmission($graded)->addSubmission($toGrade);
+        self::assertNotNull($graded->getGradedAt());
+
+        // Same values again (as a form saves them, with \r\n line endings): nothing changes.
+        $test->setGradingInstructions("Accepter for comme while.\r\n")->setInstructions(null);
+        $section->setTitle('Logique')->setWeight(10.0)->setOptional(false);
+        self::assertSame(SubmissionStatus::Graded, $graded->getStatus());
+
+        // The grading instructions change: the graded submission is to review, the one to grade stays to grade.
+        $test->setGradingInstructions("Accepter for comme while.\nTableau vide : 1 point.");
+        self::assertSame(SubmissionStatus::ToReview, $graded->getStatus());
+        self::assertSame(SubmissionStatus::ToGrade, $toGrade->getStatus());
+        self::assertNotNull($test->getCorrectionChangedAt());
+
+        // Graded again, then each change of the grading scale sends it back to review.
+        foreach ([
+            fn () => $section->setWeight(8),
+            fn () => $section->setTitle('Logique & algorithme'),
+            fn () => $section->setOptional(true),
+            fn () => $test->addGradingSection((new GradingSection())->setTitle('Bonus')->setWeight(2)),
+            fn () => $test->removeGradingSection($section),
+            fn () => $test->setInstructions('Durée : 1 h.'),
+        ] as $change) {
+            $graded->setStatus(SubmissionStatus::Graded);
+            $change();
+            self::assertTrue($graded->isToReview());
+        }
+    }
+
+    public function testGradedAtIsSetWhenTheSubmissionBecomesGraded(): void
+    {
+        $submission = new Submission();
+        self::assertNull($submission->getGradedAt());
+
+        $submission->setStatus(SubmissionStatus::Graded);
+        $first = $submission->getGradedAt();
+        self::assertNotNull($first);
+
+        // Saving it again as graded (a form does) keeps the date.
+        $submission->setStatus(SubmissionStatus::Graded);
+        self::assertSame($first, $submission->getGradedAt());
     }
 }

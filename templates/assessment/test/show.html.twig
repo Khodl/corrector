@@ -66,7 +66,8 @@
         {% endfor %}
     </ul>
 
-    <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }}, {{ 'test.to_grade_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade)}) }})</h2>
+    <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }}, {{ 'test.to_grade_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade)}) }}{% if test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview) > 0 %}, <strong>{{ 'test.to_review_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview)}) }}</strong>{% endif %})</h2>
+    {% if test.correctionChangedAt %}<p><small>{{ 'test.correction_changed_at'|trans({'%date%': test.correctionChangedAt|date('d/m/Y H:i')}) }}</small></p>{% endif %}
     <p><a href="{{ path('app_submission_new', {id: test.id}) }}">{{ 'submission.new'|trans }}</a></p>
     <table>
         <thead>
@@ -89,7 +90,7 @@
         {% for submission in test.submissions|sort((a, b) => a.studentNames <=> b.studentNames) %}
             <tr>
                 <td>{{ submission.studentNames }}{% if submission.group %} <small>({{ 'submission.group'|trans }})</small>{% endif %}</td>
-                <td>{{ submission.status.label|trans }}</td>
+                <td>{% if submission.toReview %}<strong>{{ submission.status.label|trans }}</strong>{% else %}{{ submission.status.label|trans }}{% endif %}</td>
                 {% for section in test.gradingSections %}
                     <td>{{ m.points(submission.points(section)) }}</td>
                 {% endfor %}

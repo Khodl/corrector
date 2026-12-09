@@ -15,6 +15,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * An optional section gives extra points (bonus): its weight is not part of the test's total, the points it
  * earns are added to the submission's, and it does not need to be scored for the submission to get a grade.
+ *
+ * Changing its title, weight or optionality changes the correction: the test's graded submissions go to "to review".
  */
 #[ORM\Entity(repositoryClass: GradingSectionRepository::class)]
 class GradingSection
@@ -65,6 +67,9 @@ class GradingSection
 
     public function setTitle(?string $title): static
     {
+        if (trim((string) $title) !== trim((string) $this->title)) {
+            $this->test?->correctionChanged();
+        }
         $this->title = $title;
 
         return $this;
@@ -77,6 +82,9 @@ class GradingSection
 
     public function setWeight(?float $weight): static
     {
+        if ($weight !== $this->getWeight()) {
+            $this->test?->correctionChanged();
+        }
         $this->weight = null === $weight ? null : (string) $weight;
 
         return $this;
@@ -101,6 +109,9 @@ class GradingSection
 
     public function setOptional(bool $optional): static
     {
+        if ($optional !== $this->optional) {
+            $this->test?->correctionChanged();
+        }
         $this->optional = $optional;
 
         return $this;

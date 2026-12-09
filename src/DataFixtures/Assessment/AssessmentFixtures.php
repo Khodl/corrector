@@ -28,7 +28,8 @@ use Faker\Generator;
  * section scored, a submission partly scored, submissions with notes and with files (PDF, PHP, image),
  * tests accepting one file (the default) or three, a submission using two of its three, an optional section
  * (extra points) scored for some students only, graded submissions with a review and feedback (some parts
- * left empty), a submission with a partial assessment, submissions to grade with none.
+ * left empty), a submission with a partial assessment, submissions to grade with none, a test whose grading
+ * instructions changed after grading (submissions to review, two of them graded again).
  */
 class AssessmentFixtures extends Fixture implements DependentFixtureInterface
 {
@@ -119,6 +120,16 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
                     }
                     $this->assess($submission, $test === $quiz ? $en : $fr);
                 }
+            }
+        }
+
+        // The grading instructions of $loops changed after the correction: its graded submissions go to "to review",
+        // and the first two have already been corrected again.
+        $loops->setGradingInstructions($loops->getGradingInstructions()."\nAjout : tableau vide → retourner [] (1 point en logique). Empty array must be handled.");
+        $reviewed = 0;
+        foreach ($loops->getSubmissions() as $submission) {
+            if ($submission->isToReview() && $reviewed++ < 2) {
+                $submission->setStatus(SubmissionStatus::Graded);
             }
         }
 

@@ -43,6 +43,13 @@ class Test
     private ?string $gradingInstructions = null;
 
     /**
+     * Last change of what the correction relies on: the instructions, the grading instructions or the grading scale.
+     * Graded submissions go back to "to review" then, so that every student is corrected against the same criteria.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $correctionChangedAt = null;
+
+    /**
      * @var Collection<int, Lesson>
      */
     #[ORM\ManyToMany(targetEntity: Lesson::class, inversedBy: 'tests')]
@@ -92,6 +99,9 @@ class Test
 
     public function setInstructions(?string $instructions): static
     {
+        if (!self::sameText($this->instructions, $instructions)) {
+            $this->correctionChanged();
+        }
         $this->instructions = $instructions;
 
         return $this;
@@ -116,6 +126,9 @@ class Test
 
     public function setGradingInstructions(?string $gradingInstructions): static
     {
+        if (!self::sameText($this->gradingInstructions, $gradingInstructions)) {
+            $this->correctionChanged();
+        }
         $this->gradingInstructions = $gradingInstructions;
 
         return $this;
@@ -196,6 +209,7 @@ class Test
             }
             $this->gradingSections->add($section);
             $section->setTest($this);
+            $this->correctionChanged();
         }
 
         return $this;
@@ -204,7 +218,9 @@ class Test
     /** The section's points are deleted with it. */
     public function removeGradingSection(GradingSection $section): static
     {
-        $this->gradingSections->removeElement($section);
+        if ($this->gradingSections->removeElement($section)) {
+            $this->correctionChanged();
+        }
 
         return $this;
     }
@@ -274,6 +290,33 @@ class Test
                 }
             }
         }
+    }
+
+    public function getCorrectionChangedAt(): ?\DateTimeImmutable
+    {
+        return $this->correctionChangedAt;
+    }
+
+    /**
+     * What the correction relies on has changed: every graded submission must be reviewed again.
+     * Called by the setters of the instructions and of the grading scale, only when a value really changes.
+     */
+    public function correctionChanged(): void
+    {
+        $this->correctionChangedAt = new \DateTimeImmutable();
+        foreach ($this->submissions as $submission) {
+            if ($submission->isGraded()) {
+                $submission->setStatus(SubmissionStatus::ToReview);
+            }
+        }
+    }
+
+    /** Same text, whatever the line endings (browsers send \r\n) and the surrounding blanks. */
+    private static function sameText(?string $a, ?string $b): bool
+    {
+        $normalize = fn (?string $t) => trim(str_replace("\r\n", "\n", (string) $t));
+
+        return $normalize($a) === $normalize($b);
     }
 
     public function countSubmissions(?SubmissionStatus $status = null): int

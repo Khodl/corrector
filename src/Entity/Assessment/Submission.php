@@ -45,6 +45,10 @@ class Submission
     #[Assert\NotNull]
     private SubmissionStatus $status = SubmissionStatus::ToGrade;
 
+    /** When it last became "graded"; compared with the test's correctionChangedAt. */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $gradedAt = null;
+
     /** The student's answer as text; empty when it was handed in on paper or as a file. */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $content = null;
@@ -475,6 +479,9 @@ class Submission
 
     public function setStatus(SubmissionStatus $status): static
     {
+        if (SubmissionStatus::Graded === $status && SubmissionStatus::Graded !== $this->status) {
+            $this->gradedAt = new \DateTimeImmutable();
+        }
         $this->status = $status;
 
         return $this;
@@ -483,6 +490,16 @@ class Submission
     public function isGraded(): bool
     {
         return SubmissionStatus::Graded === $this->status;
+    }
+
+    public function getGradedAt(): ?\DateTimeImmutable
+    {
+        return $this->gradedAt;
+    }
+
+    public function isToReview(): bool
+    {
+        return SubmissionStatus::ToReview === $this->status;
     }
 
     public function getContent(): ?string

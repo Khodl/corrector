@@ -15,6 +15,10 @@
         </details>
     {% endif %}
 
+    {% if submission.toReview %}
+        <p><strong>{{ 'submission.to_review_warning'|trans({'%graded_at%': submission.gradedAt ? submission.gradedAt|date('d/m/Y H:i') : '—', '%changed_at%': test.correctionChangedAt ? test.correctionChangedAt|date('d/m/Y H:i') : '—'}) }}</strong></p>
+    {% endif %}
+
     {{ form_start(form) }}
         {{ form_errors(form) }}
         {{ form_row(form.students) }}
