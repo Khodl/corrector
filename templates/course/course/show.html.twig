@@ -1,36 +1,48 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ course.title }}{% endblock %}
 
 {% block body %}
-    <h1>{{ course.title }}</h1>
+    {% set actions %}
+        <a href="{{ path('app_course_edit', {id: course.id}) }}" class="btn">{{ 'action.edit'|trans }}</a>
+        {{ include('_delete_form.html.twig', {action: path('app_course_delete', {id: course.id}), token_id: 'delete' ~ course.id}) }}
+    {% endset %}
+    {{ ui.page_header(course.title, actions) }}
 
     {% if course.description %}
-        <p>{{ course.description|nl2br }}</p>
+        <div class="card"><div class="card-body leading-relaxed">{{ course.description|nl2br }}</div></div>
     {% endif %}
 
-    <h2>{{ 'course.lessons'|trans }} ({{ course.lessons|length }})</h2>
-    <p><a href="{{ path('app_lesson_new', {id: course.id}) }}">{{ 'lesson.new'|trans }}</a></p>
-    <ol>
-        {% for lesson in course.lessons %}
-            <li value="{{ lesson.position }}"><a href="{{ path('app_lesson_show', {id: lesson.id}) }}">{{ lesson.title }}</a></li>
-        {% else %}
-            <li>{{ 'lesson.empty'|trans }}</li>
-        {% endfor %}
-    </ol>
+    <div class="grid gap-8 md:grid-cols-[2fr_1fr]">
+        <section class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2>{{ 'course.lessons'|trans }} ({{ course.lessons|length }})</h2>
+                <a href="{{ path('app_lesson_new', {id: course.id}) }}" class="btn btn-sm tone-action">+ {{ 'lesson.new'|trans }}</a>
+            </div>
+            <ol class="list">
+                {% for lesson in course.lessons %}
+                    <li>
+                        <span class="badge tone-neutral font-mono">{{ lesson.position }}</span>
+                        <a href="{{ path('app_lesson_show', {id: lesson.id}) }}">{{ lesson.title }}</a>
+                    </li>
+                {% else %}
+                    <li class="empty">{{ 'lesson.empty'|trans }}</li>
+                {% endfor %}
+            </ol>
+        </section>
 
-    <h2>{{ 'course.classes'|trans }} ({{ course.schoolClasses|length }})</h2>
-    <ul>
-        {% for school_class in course.schoolClasses %}
-            <li><a href="{{ path('app_school_class_show', {id: school_class.id}) }}">{{ school_class.name }}</a></li>
-        {% else %}
-            <li>{{ 'school_class.empty'|trans }}</li>
-        {% endfor %}
-    </ul>
+        <section class="space-y-3">
+            <h2>{{ 'course.classes'|trans }} ({{ course.schoolClasses|length }})</h2>
+            <ul class="list">
+                {% for school_class in course.schoolClasses %}
+                    <li><a href="{{ path('app_school_class_show', {id: school_class.id}) }}">{{ school_class.name }}</a></li>
+                {% else %}
+                    <li class="empty">{{ 'school_class.empty'|trans }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
 
-    <p>
-        <a href="{{ path('app_course_edit', {id: course.id}) }}">{{ 'action.edit'|trans }}</a>
-        {{ include('_delete_form.html.twig', {action: path('app_course_delete', {id: course.id}), token_id: 'delete' ~ course.id}) }}
-    </p>
-    <p><a href="{{ path('app_course_index') }}">{{ 'action.back'|trans }}</a></p>
+    {{ ui.back(path('app_course_index')) }}
 {% endblock %}

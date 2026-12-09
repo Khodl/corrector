@@ -1,36 +1,53 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% set heading = test.id ? 'test.edit'|trans : 'test.new'|trans %}
 
 {% block title %}{{ heading }}{% endblock %}
 
 {% block body %}
-    <h1>{{ heading }}</h1>
+    {{ ui.page_header(heading) }}
 
     {{ form_start(form) }}
-        {{ form_row(form.title) }}
-        {{ form_row(form.instructions) }}
-        {{ form_row(form.gradingInstructions) }}
-        {{ form_row(form.maxFiles) }}
+        {{ form_errors(form) }}
+        <div class="grid items-start gap-8 lg:grid-cols-2">
+            <section class="card">
+                <div class="card-header"><h2>{{ test.title ?: heading }}</h2></div>
+                <div class="card-body">
+                    {{ form_row(form.title) }}
+                    {{ form_row(form.instructions, {row_attr: {class: 'field-toned tone-info'}}) }}
+                    {{ form_row(form.gradingInstructions, {row_attr: {class: 'field-toned tone-private'}}) }}
+                    {{ form_row(form.maxFiles) }}
+                </div>
+            </section>
 
-        <fieldset data-controller="form-collection"
-                  data-form-collection-prototype-value="{{ form_widget(form.gradingSections.vars.prototype)|e('html_attr') }}"
-                  data-form-collection-remove-label-value="{{ 'grading_section.remove'|trans }}">
-            <legend>{{ 'test.grading_scale'|trans }}</legend>
-            <p><small>{{ 'test.grading_scale_help'|trans }}</small></p>
-            {{ form_errors(form.gradingSections) }}
-            <div data-form-collection-target="list">
-                {% for section in form.gradingSections %}
-                    {{ form_widget(section) }}
-                {% endfor %}
+            <div class="space-y-8">
+                <section class="card" data-controller="form-collection"
+                         data-form-collection-prototype-value="{{ form_widget(form.gradingSections.vars.prototype)|e('html_attr') }}"
+                         data-form-collection-remove-label-value="{{ 'grading_section.remove'|trans }}">
+                    <div class="card-header"><h2>{{ 'test.grading_scale'|trans }}</h2></div>
+                    <div class="card-body">
+                        <p class="help">{{ 'test.grading_scale_help'|trans }}</p>
+                        {{ form_errors(form.gradingSections) }}
+                        <div class="collection-list space-y-4" data-form-collection-target="list">
+                            {% for section in form.gradingSections %}
+                                {{ form_widget(section) }}
+                            {% endfor %}
+                        </div>
+                        <button type="button" class="btn btn-sm" data-action="form-collection#add">+ {{ 'grading_section.add'|trans }}</button>
+                    </div>
+                </section>
+                {% do form.gradingSections.setRendered %}
+
+                <section class="card">
+                    <div class="card-body">
+                        {{ form_rest(form) }}
+                        <button class="btn tone-action">{{ 'action.save'|trans }}</button>
+                    </div>
+                </section>
             </div>
-            <button type="button" data-action="form-collection#add">{{ 'grading_section.add'|trans }}</button>
-        </fieldset>
-        {% do form.gradingSections.setRendered %}
-
-        {{ form_rest(form) }}
-        <button>{{ 'action.save'|trans }}</button>
+        </div>
     {{ form_end(form) }}
 
-    <p><a href="{{ path('app_test_index') }}">{{ 'action.back'|trans }}</a></p>
+    {{ ui.back(path('app_test_index')) }}
 {% endblock %}

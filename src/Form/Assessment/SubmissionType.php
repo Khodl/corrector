@@ -63,6 +63,7 @@ class SubmissionType extends AbstractType
                 'label' => 'submission.status_field',
                 'class' => SubmissionStatus::class,
                 'choice_label' => fn (SubmissionStatus $s) => $s->label(),
+                'choice_attr' => fn (SubmissionStatus $s) => ['data-tone' => $s->tone()],
                 'expanded' => true,
             ])
             ->add('content', TextareaType::class, ['label' => 'submission.content', 'required' => false, 'attr' => ['rows' => 12]])

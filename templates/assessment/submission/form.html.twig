@@ -1,93 +1,124 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% set heading = submission.id ? 'submission.edit'|trans : 'submission.new'|trans %}
+{# The four kinds of remarks, colored by meaning, in the review and in the feedback. #}
+{% set remark_tones = {Good: 'success', Bad: 'danger', Missing: 'warning', Extra: 'bonus'} %}
 
 {% block title %}{{ heading }} — {{ test.title }}{% endblock %}
 
 {% block body %}
-    <h1>{{ heading }}</h1>
-    <p>{{ 'submission.test'|trans }} : <a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a></p>
-
-    {% if test.gradingInstructions %}
-        <details>
-            <summary>{{ 'test.grading_instructions'|trans }}</summary>
-            <p>{{ test.gradingInstructions|nl2br }}</p>
-        </details>
-    {% endif %}
+    {% set kicker %}{{ 'submission.test'|trans }} : <a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a>{% endset %}
+    {% set title %}{{ submission.id and submission.students is not empty ? submission.studentNames : heading }}{% endset %}
+    {{ ui.page_header(title, submission.id ? ui.status(submission.status) : '', kicker) }}
 
     {% if submission.toReview %}
-        <p><strong>{{ 'submission.to_review_warning'|trans({'%graded_at%': submission.gradedAt ? submission.gradedAt|date('d/m/Y H:i') : '—', '%changed_at%': test.correctionChangedAt ? test.correctionChangedAt|date('d/m/Y H:i') : '—'}) }}</strong></p>
-        {% if submission.submittedAt %}
-            <p><strong>{{ 'submission.already_submitted_warning'|trans({'%submitted_at%': submission.submittedAt|date('d/m/Y H:i')}) }}</strong></p>
-        {% endif %}
+        <div class="space-y-3">
+            <p class="callout tone-warning">{{ 'submission.to_review_warning'|trans({'%graded_at%': submission.gradedAt ? submission.gradedAt|date('d/m/Y H:i') : '—', '%changed_at%': test.correctionChangedAt ? test.correctionChangedAt|date('d/m/Y H:i') : '—'}) }}</p>
+            {% if submission.submittedAt %}
+                <p class="callout tone-warning">{{ 'submission.already_submitted_warning'|trans({'%submitted_at%': submission.submittedAt|date('d/m/Y H:i')}) }}</p>
+            {% endif %}
+        </div>
     {% elseif submission.submittedAt %}
-        <p><small>{{ 'submission.submitted_at'|trans({'%date%': submission.submittedAt|date('d/m/Y H:i')}) }}</small></p>
+        <p><span class="badge tone-success">{{ 'submission.submitted_at'|trans({'%date%': submission.submittedAt|date('d/m/Y H:i')}) }}</span></p>
+    {% endif %}
+
+    {% if test.gradingInstructions %}
+        <details class="card tone-private group">
+            <summary class="card-header cursor-pointer list-none">
+                <h2>{{ 'test.grading_instructions'|trans }}</h2>
+                <span class="font-black transition-transform group-open:rotate-90">▶</span>
+            </summary>
+            <div class="card-body leading-relaxed">{{ test.gradingInstructions|nl2br }}</div>
+        </details>
     {% endif %}
 
     {{ form_start(form) }}
         {{ form_errors(form) }}
-        {{ form_row(form.students) }}
-        {{ form_row(form.status) }}
-        {{ form_row(form.content) }}
-        {{ form_row(form.newFiles) }}
-        {{ form_row(form.notes) }}
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div class="space-y-8">
+                <section class="card">
+                    <div class="card-header"><h2>{{ 'submission.content'|trans }}</h2></div>
+                    <div class="card-body">
+                        {{ form_row(form.students) }}
+                        {{ form_row(form.content, {attr: {class: 'font-mono text-sm'}}) }}
+                        {{ form_row(form.newFiles) }}
+                        {{ form_row(form.notes, {row_attr: {class: 'field-toned tone-private'}}) }}
+                    </div>
+                </section>
 
-        <fieldset>
-            <legend>{{ 'submission.review'|trans }}</legend>
-            <p><small>{{ 'submission.review_help'|trans }}</small></p>
-            {{ form_row(form.reviewGood) }}
-            {{ form_row(form.reviewBad) }}
-            {{ form_row(form.reviewMissing) }}
-            {{ form_row(form.reviewExtra) }}
-        </fieldset>
+                <section class="card tone-private">
+                    <div class="card-header"><h2>{{ 'submission.review'|trans }}</h2></div>
+                    <div class="card-body">
+                        <p class="help">{{ 'submission.review_help'|trans }}</p>
+                        {% for kind, tone in remark_tones %}
+                            {{ form_row(form['review' ~ kind], {row_attr: {class: 'field-toned tone-' ~ tone}}) }}
+                        {% endfor %}
+                    </div>
+                </section>
 
-        <fieldset>
-            <legend>{{ 'submission.feedback'|trans }}</legend>
-            <p><small>{{ 'submission.feedback_help'|trans }}</small></p>
-            {{ form_row(form.feedbackIntro) }}
-            {{ form_row(form.feedbackGood) }}
-            {{ form_row(form.feedbackBad) }}
-            {{ form_row(form.feedbackMissing) }}
-            {{ form_row(form.feedbackExtra) }}
-            {{ form_row(form.feedbackOutro) }}
-        </fieldset>
+                <section class="card tone-info">
+                    <div class="card-header"><h2>{{ 'submission.feedback'|trans }}</h2></div>
+                    <div class="card-body">
+                        <p class="help">{{ 'submission.feedback_help'|trans }}</p>
+                        {{ form_row(form.feedbackIntro) }}
+                        {% for kind, tone in remark_tones %}
+                            {{ form_row(form['feedback' ~ kind], {row_attr: {class: 'field-toned tone-' ~ tone}}) }}
+                        {% endfor %}
+                        {{ form_row(form.feedbackOutro) }}
+                    </div>
+                </section>
+            </div>
 
-        {% if test.gradingSections is not empty %}
-            <fieldset>
-                <legend>{{ 'test.grading_scale'|trans }}</legend>
-                {{ form_rest(form) }}
-                {% if submission.id %}
-                    <p>
-                        {{ 'test.total'|trans }} : {{ submission.totalPoints is null ? '—' : submission.totalPoints|round(2) }} / {{ test.totalWeight|round(2) }}
-                        — {{ 'test.grade'|trans }} : <strong>{{ grade(submission) is null ? '—' : grade(submission)|round(2) }}</strong>
-                        {% if grade(submission) is null %}<small>({{ 'submission.grade_pending'|trans }})</small>{% endif %}
-                    </p>
-                {% endif %}
-            </fieldset>
-        {% endif %}
-
-        {{ form_rest(form) }}
-        <button>{{ 'action.save'|trans }}</button>
+            <aside class="space-y-8 lg:sticky lg:top-6">
+                <section class="card">
+                    <div class="card-header"><h2>{{ 'test.grading_scale'|trans }}</h2></div>
+                    <div class="card-body">
+                        {{ form_row(form.status) }}
+                        {% for section in test.gradingSections %}
+                            {{ form_row(form['score_' ~ section.id], {row_attr: section.optional ? {class: 'field-toned tone-bonus'} : {}, attr: {class: 'font-mono'}}) }}
+                        {% endfor %}
+                        {% if submission.id and test.gradingSections is not empty %}
+                            {% set grade = grade(submission) %}
+                            <div class="flex items-stretch border-3 border-ink bg-white">
+                                <div class="flex-1 px-3 py-2">
+                                    <p class="text-xs font-extrabold uppercase">{{ 'test.total'|trans }}</p>
+                                    <p class="font-mono text-lg font-bold">{{ submission.totalPoints is null ? '—' : submission.totalPoints|round(2) }} / {{ test.totalWeight|round(2) }}</p>
+                                </div>
+                                <div class="border-l-3 border-ink px-4 py-2 text-center {{ grade is null ? 'bg-neutral' : 'bg-action' }}">
+                                    <p class="text-xs font-extrabold uppercase">{{ 'test.grade'|trans }}</p>
+                                    <p class="font-mono text-3xl font-black">{{ grade is null ? '—' : grade|round(2) }}</p>
+                                </div>
+                            </div>
+                            {% if grade is null %}<p class="help">{{ 'submission.grade_pending'|trans }}</p>{% endif %}
+                        {% endif %}
+                        {{ form_rest(form) }}
+                        <button class="btn tone-action w-full justify-center">{{ 'action.save'|trans }}</button>
+                    </div>
+                </section>
+            </aside>
+        </div>
     {{ form_end(form) }}
 
     {% if submission.id %}
-        <h2>{{ 'submission.files'|trans }} ({{ submission.files|length }} / {{ submission.maxFiles }})</h2>
-        <ul>
-            {% for file in submission.files %}
-                <li>
-                    <a href="{{ path('app_submission_file', {id: submission.id, fileId: file.id}) }}">{{ file.originalName }}</a>
-                    <small>({{ file.mimeType }}, {{ file.sizeInKb }} Ko)</small>
-                    {% if not file.hasContent %}<strong>{{ 'submission.file_content_missing'|trans }}</strong>{% endif %}
-                    <form method="post" action="{{ path('app_submission_file_remove', {id: submission.id, fileId: file.id}) }}" onsubmit="return confirm('{{ 'action.delete_confirm'|trans|e('js') }}');" style="display:inline">
-                        <input type="hidden" name="_token" value="{{ csrf_token('remove-file' ~ file.id) }}">
-                        <button>{{ 'submission.remove_file'|trans }}</button>
-                    </form>
-                </li>
-            {% else %}
-                <li>{{ 'submission.no_files'|trans }}</li>
-            {% endfor %}
-        </ul>
+        <section class="space-y-3">
+            <h2>{{ 'submission.files'|trans }} ({{ submission.files|length }} / {{ submission.maxFiles }})</h2>
+            <ul class="list">
+                {% for file in submission.files %}
+                    <li class="flex-wrap">
+                        <a href="{{ path('app_submission_file', {id: submission.id, fileId: file.id}) }}">{{ file.originalName }}</a>
+                        <small class="font-mono">{{ file.mimeType }} · {{ file.sizeInKb }} Ko</small>
+                        {% if not file.hasContent %}<span class="badge tone-danger">{{ 'submission.file_content_missing'|trans }}</span>{% endif %}
+                        <span class="ml-auto">
+                            {{ include('_delete_form.html.twig', {action: path('app_submission_file_remove', {id: submission.id, fileId: file.id}), token_id: 'remove-file' ~ file.id, small: true, label: 'submission.remove_file'}) }}
+                        </span>
+                    </li>
+                {% else %}
+                    <li class="empty">{{ 'submission.no_files'|trans }}</li>
+                {% endfor %}
+            </ul>
+        </section>
     {% endif %}
 
-    <p><a href="{{ path('app_test_show', {id: test.id}) }}">{{ 'submission.back_to_test'|trans }}</a></p>
+    {{ ui.back(path('app_test_show', {id: test.id}), 'submission.back_to_test') }}
 {% endblock %}

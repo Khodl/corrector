@@ -1,38 +1,40 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ 'school_class.title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'school_class.title'|trans }}</h1>
+    {% set actions %}<a href="{{ path('app_school_class_new') }}" class="btn tone-action">+ {{ 'school_class.new'|trans }}</a>{% endset %}
+    {{ ui.page_header('school_class.title'|trans, actions) }}
 
-    <p><a href="{{ path('app_school_class_new') }}">{{ 'school_class.new'|trans }}</a></p>
-
-    <table>
-        <thead>
-            <tr>
-                <th>{{ 'school_class.name'|trans }}</th>
-                <th>{{ 'school_class.language'|trans }}</th>
-                <th>{{ 'school_class.courses'|trans }}</th>
-                <th>{{ 'school_class.students'|trans }}</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for school_class in school_classes %}
-            <tr>
-                <td><a href="{{ path('app_school_class_show', {id: school_class.id}) }}">{{ school_class.name }}</a></td>
-                <td>{{ school_class.language.label|trans }}</td>
-                <td>
-                    {% for course in school_class.courses %}
-                        <a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a>{% if not loop.last %}, {% endif %}
-                    {% endfor %}
-                </td>
-                <td>{{ school_class.students|length }}</td>
-                <td><a href="{{ path('app_school_class_edit', {id: school_class.id}) }}">{{ 'action.edit'|trans }}</a></td>
-            </tr>
-        {% else %}
-            <tr><td colspan="5">{{ 'school_class.empty'|trans }}</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ 'school_class.name'|trans }}</th>
+                    <th>{{ 'school_class.language'|trans }}</th>
+                    <th>{{ 'school_class.courses'|trans }}</th>
+                    <th class="num">{{ 'school_class.students'|trans }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for school_class in school_classes %}
+                <tr>
+                    <td><a href="{{ path('app_school_class_show', {id: school_class.id}) }}">{{ school_class.name }}</a></td>
+                    <td><span class="badge">{{ school_class.language.label|trans }}</span></td>
+                    <td>
+                        {% for course in school_class.courses %}
+                            <a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td class="num">{{ school_class.students|length }}</td>
+                    <td class="text-right"><a href="{{ path('app_school_class_edit', {id: school_class.id}) }}" class="btn btn-sm">{{ 'action.edit'|trans }}</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty">{{ 'school_class.empty'|trans }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

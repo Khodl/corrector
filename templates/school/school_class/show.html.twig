@@ -1,32 +1,39 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ school_class.name }}{% endblock %}
 
 {% block body %}
-    <h1>{{ school_class.name }}</h1>
-
-    <p>{{ 'school_class.language'|trans }} : {{ school_class.language.label|trans }}</p>
-    <h2>{{ 'school_class.courses'|trans }} ({{ school_class.courses|length }})</h2>
-    <ul>
-        {% for course in school_class.courses %}
-            <li><a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a></li>
-        {% else %}
-            <li>{{ 'course.empty'|trans }}</li>
-        {% endfor %}
-    </ul>
-
-    <h2>{{ 'school_class.students'|trans }} ({{ school_class.students|length }})</h2>
-    <ul>
-        {% for student in school_class.students %}
-            <li>{{ student.lastName }} {{ student.firstName }}</li>
-        {% else %}
-            <li>{{ 'student.empty'|trans }}</li>
-        {% endfor %}
-    </ul>
-
-    <p>
-        <a href="{{ path('app_school_class_edit', {id: school_class.id}) }}">{{ 'action.edit'|trans }}</a>
+    {% set actions %}
+        <a href="{{ path('app_school_class_edit', {id: school_class.id}) }}" class="btn">{{ 'action.edit'|trans }}</a>
         {{ include('_delete_form.html.twig', {action: path('app_school_class_delete', {id: school_class.id}), token_id: 'delete' ~ school_class.id}) }}
-    </p>
-    <p><a href="{{ path('app_school_class_index') }}">{{ 'action.back'|trans }}</a></p>
+    {% endset %}
+    {{ ui.page_header(school_class.name, actions) }}
+    <p><span class="badge">{{ 'school_class.language'|trans }} : {{ school_class.language.label|trans }}</span></p>
+
+    <div class="grid gap-8 md:grid-cols-2">
+        <section class="space-y-3">
+            <h2>{{ 'school_class.courses'|trans }} ({{ school_class.courses|length }})</h2>
+            <ul class="list">
+                {% for course in school_class.courses %}
+                    <li><a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a></li>
+                {% else %}
+                    <li class="empty">{{ 'course.empty'|trans }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="space-y-3">
+            <h2>{{ 'school_class.students'|trans }} ({{ school_class.students|length }})</h2>
+            <ul class="list">
+                {% for student in school_class.students %}
+                    <li><span><strong>{{ student.lastName }}</strong> {{ student.firstName }}</span></li>
+                {% else %}
+                    <li class="empty">{{ 'student.empty'|trans }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    {{ ui.back(path('app_school_class_index')) }}
 {% endblock %}

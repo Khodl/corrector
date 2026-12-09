@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" role="img" aria-label="Corrector">
+    <!-- A corrected sheet: neobrutalist (ink outlines, hard shadow), colors of app.css (ink, action yellow, danger red). -->
+    <g stroke="#111111" stroke-width="3" stroke-linejoin="round">
+        <!-- Hard shadow, then the sheet with its folded corner -->
+        <path d="M5 3h24l11 11v30H5z" fill="#111111" transform="translate(4 4)"/>
+        <path d="M5 3h24l11 11v30H5z" fill="#ffffff"/>
+        <path d="M29 3v11h11z" fill="#ffd23f"/>
+    </g>
+    <!-- Lines of the student's text -->
+    <g stroke="#111111" stroke-width="3" stroke-linecap="square">
+        <path d="M11 12h11M11 19h17"/>
+    </g>
+    <!-- The teacher's red-pen check, outlined in ink, overflowing the sheet -->
+    <path d="M15 34l7 7L45 18" fill="none" stroke="#111111" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter"/>
+    <path d="M15 34l7 7L45 18" fill="none" stroke="#ff5f5f" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

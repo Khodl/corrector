@@ -1,3 +1,310 @@
-body {
-    background-color: skyblue;
+@import "tailwindcss";
+
+/*
+ * Neobrutalism: flat bright colors, thick ink borders, hard offset shadows, heavy type.
+ *
+ * Colors carry a meaning, never decoration. Use them through the "tone-*" classes
+ * (they set --tone and --tone-soft, read by .btn, .badge, .card, .callout, .field-toned…):
+ *
+ *   action   yellow  the main thing to do on a page (save, create, upload), current page in the menu
+ *   neutral  grey    secondary actions, not started yet ("to grade")
+ *   info     blue    what the students see (instructions, feedback), graded but not sent yet
+ *   success  green   done and good (grade sent, "good" parts, saved)
+ *   warning  orange  needs attention (to review, "missing" parts, skipped files)
+ *   danger   red     destructive or wrong (delete, errors, "bad" parts)
+ *   private  violet  for the teacher only (notes, review, grading instructions)
+ *   bonus    pink    beyond what was asked (optional sections, "extra" parts)
+ */
+@theme {
+    --color-ink: #111111;
+    --color-paper: #fbf6e9;
+
+    --color-action: #ffd23f;
+    --color-action-soft: #fff4c2;
+    --color-neutral: #e4e1d8;
+    --color-neutral-soft: #f5f3ee;
+    --color-info: #6fb1ff;
+    --color-info-soft: #dbeaff;
+    --color-success: #5fd68f;
+    --color-success-soft: #d6f5e2;
+    --color-warning: #ff9f43;
+    --color-warning-soft: #ffe5cc;
+    --color-danger: #ff5f5f;
+    --color-danger-soft: #ffdada;
+    --color-private: #b398ff;
+    --color-private-soft: #ece5ff;
+    --color-bonus: #ff85d0;
+    --color-bonus-soft: #ffe0f3;
+
+    --shadow-brutal-sm: 2px 2px 0 0 var(--color-ink);
+    --shadow-brutal: 4px 4px 0 0 var(--color-ink);
+    --shadow-brutal-lg: 7px 7px 0 0 var(--color-ink);
+
+    --font-sans: "Helvetica Neue", Arial, ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+    html {
+        @apply bg-paper text-ink antialiased;
+    }
+
+    h1 {
+        @apply text-3xl font-black tracking-tight sm:text-4xl;
+    }
+
+    h2 {
+        @apply text-xl font-black tracking-tight;
+    }
+
+    h3 {
+        @apply text-lg font-extrabold;
+    }
+
+    /* Plain links in the content: underlined ink, highlighted like a marker on hover. */
+    main a:not(.btn, .nav-link) {
+        @apply font-semibold underline decoration-2 underline-offset-2 hover:bg-action;
+    }
+
+    small {
+        @apply text-sm text-ink/70;
+    }
+
+    :focus-visible {
+        @apply outline-3 outline-offset-2 outline-ink;
+    }
+
+    /* Form controls */
+    input:where([type="text"], [type="number"], [type="email"], [type="password"], [type="search"], [type="url"], [type="date"], [type="file"]),
+    textarea,
+    select {
+        @apply w-full border-3 border-ink bg-white px-3 py-2 shadow-brutal-sm transition-[box-shadow,background-color];
+    }
+
+    input:where([type="text"], [type="number"], [type="email"], [type="password"], [type="search"], [type="url"], [type="date"]):focus,
+    textarea:focus,
+    select:focus {
+        @apply bg-action-soft shadow-brutal outline-none;
+    }
+
+    input[type="file"] {
+        @apply cursor-pointer p-0 file:mr-3 file:cursor-pointer file:border-0 file:border-r-3 file:border-ink file:bg-neutral file:px-3 file:py-2 file:font-bold;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        @apply size-5 shrink-0 cursor-pointer accent-ink;
+    }
+
+    textarea {
+        @apply min-h-24 leading-relaxed;
+    }
+}
+
+@layer components {
+    /* Defaults, so that a component inside a toned one does not inherit its color (the tone classes below win). */
+    .btn, .badge, .callout { --tone: white; --tone-soft: white; }
+    .card { --tone: var(--color-neutral); --tone-soft: white; }
+    .choice { --tone: var(--color-action); }
+
+    /* Meanings: each sets the color pair the components read. */
+    .tone-action  { --tone: var(--color-action);  --tone-soft: var(--color-action-soft); }
+    .tone-neutral { --tone: var(--color-neutral); --tone-soft: var(--color-neutral-soft); }
+    .tone-info    { --tone: var(--color-info);    --tone-soft: var(--color-info-soft); }
+    .tone-success { --tone: var(--color-success); --tone-soft: var(--color-success-soft); }
+    .tone-warning { --tone: var(--color-warning); --tone-soft: var(--color-warning-soft); }
+    .tone-danger  { --tone: var(--color-danger);  --tone-soft: var(--color-danger-soft); }
+    .tone-private { --tone: var(--color-private); --tone-soft: var(--color-private-soft); }
+    .tone-bonus   { --tone: var(--color-bonus);   --tone-soft: var(--color-bonus-soft); }
+
+    /* Buttons: white by default, filled with their tone; they sink into their shadow when pressed. */
+    .btn {
+        @apply inline-flex cursor-pointer items-center gap-2 border-3 border-ink bg-(--tone,white) px-4 py-2 font-bold whitespace-nowrap no-underline shadow-brutal transition-[translate,box-shadow] duration-100;
+    }
+
+    .btn:hover {
+        @apply -translate-x-0.5 -translate-y-0.5 shadow-brutal-lg;
+    }
+
+    .btn:active {
+        @apply translate-x-1 translate-y-1 shadow-none;
+    }
+
+    .btn-sm {
+        @apply border-2 px-2.5 py-1 text-sm shadow-brutal-sm;
+    }
+
+    .btn-sm:hover {
+        @apply shadow-brutal;
+    }
+
+    /* Small label of a status or a kind. */
+    .badge {
+        @apply inline-flex items-center gap-1 border-2 border-ink bg-(--tone,white) px-2 py-0.5 text-xs font-extrabold tracking-wide whitespace-nowrap uppercase;
+    }
+
+    /* A block of content; with a tone, its header takes the color and its body the soft color. */
+    .card {
+        @apply border-3 border-ink bg-(--tone-soft,white) shadow-brutal;
+    }
+
+    .card-header {
+        @apply flex flex-wrap items-center justify-between gap-2 border-b-3 border-ink bg-(--tone,var(--color-neutral)) px-4 py-2;
+    }
+
+    .card-header :where(h2, h3) {
+        @apply text-lg font-black;
+    }
+
+    .card-body {
+        @apply space-y-4 p-4;
+    }
+
+    /* Message: flashes, warnings, explanations. */
+    .callout {
+        @apply flex items-start gap-3 border-3 border-ink bg-(--tone,white) px-4 py-3 font-semibold shadow-brutal;
+    }
+
+    /* Tables */
+    .table-wrap {
+        @apply overflow-x-auto border-3 border-ink bg-white shadow-brutal;
+    }
+
+    .table {
+        @apply w-full border-collapse text-left;
+    }
+
+    .table th {
+        @apply border-b-3 border-ink bg-neutral px-3 py-2 text-xs font-extrabold tracking-wide whitespace-nowrap uppercase;
+    }
+
+    .table td {
+        @apply border-b-2 border-ink/15 px-3 py-2 align-top;
+    }
+
+    .table tbody tr:hover {
+        @apply bg-action-soft;
+    }
+
+    .table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .table tfoot th {
+        @apply border-t-3 border-b-0 text-sm;
+    }
+
+    .table .num {
+        @apply text-right font-mono tabular-nums;
+    }
+
+    .table td.empty {
+        @apply py-6 text-center text-ink/60 italic;
+    }
+
+    /* Lists of links shown as chunky rows. */
+    .list {
+        @apply divide-y-2 divide-ink/15 border-3 border-ink bg-white shadow-brutal;
+    }
+
+    .list > li {
+        @apply flex items-center gap-3 px-4 py-2;
+    }
+
+    .list > li.empty {
+        @apply text-ink/60 italic;
+    }
+
+    /* Forms (see templates/form/theme.html.twig) */
+    .field {
+        @apply space-y-1.5;
+    }
+
+    .field > label,
+    .field-label {
+        @apply block font-extrabold;
+    }
+
+    label.required::after {
+        @apply ml-0.5 text-danger content-['*'];
+    }
+
+    /* A field whose meaning is shown by its color: a square before its label, a thick colored edge. */
+    .field-toned > label::before {
+        @apply mr-2 inline-block size-3.5 border-2 border-ink bg-(--tone) align-[-0.1em] content-[''];
+    }
+
+    .field-toned :where(textarea, input) {
+        @apply border-l-[10px] border-l-(--tone);
+    }
+
+    .help {
+        @apply text-sm text-ink/70;
+    }
+
+    .errors {
+        @apply space-y-1;
+    }
+
+    .errors > li {
+        @apply inline-block border-2 border-ink bg-danger px-2 py-0.5 text-sm font-bold;
+    }
+
+    /* Long lists (e.g. every student) scroll instead of pushing the rest of the form away. */
+    .choices {
+        @apply flex max-h-72 flex-wrap gap-2 overflow-y-auto p-1 pr-2 pb-2;
+    }
+
+    .choice {
+        @apply inline-flex cursor-pointer items-center gap-2 border-2 border-ink bg-white px-3 py-1.5 font-semibold shadow-brutal-sm select-none;
+    }
+
+    .choice:has(input:checked) {
+        @apply bg-(--tone,var(--color-action)) shadow-brutal;
+    }
+
+    /* Checked boxes come first, so they stay visible in a scrolling list (radios keep their order). */
+    .choice:has(input[type="checkbox"]:checked) {
+        @apply order-first;
+    }
+
+    .checkbox-row {
+        @apply flex flex-wrap items-center gap-x-2 gap-y-1;
+    }
+
+    .checkbox-row > label {
+        @apply cursor-pointer font-bold;
+    }
+
+    .checkbox-row > .help {
+        @apply w-full;
+    }
+
+    /* Entries of a CollectionType (grading sections) */
+    .collection-list > div {
+        @apply flex flex-wrap items-end gap-4 border-3 border-ink bg-white p-3 shadow-brutal-sm;
+    }
+
+    .collection-list > div > div {
+        @apply min-w-32 flex-1;
+    }
+
+    .collection-list > div > div:has(input[type="checkbox"]) {
+        flex: 1 1 100%;
+        @apply min-w-0;
+    }
+
+    /* An optional section gives extra points: bonus color. */
+    .collection-list > div:has(input[type="checkbox"]:checked) {
+        @apply bg-bonus-soft;
+    }
+
+    /* Main menu */
+    .nav-link {
+        @apply border-3 border-transparent px-3 py-1.5 font-extrabold no-underline hover:border-ink hover:bg-white;
+    }
+
+    .nav-link[aria-current="page"] {
+        @apply border-ink bg-action shadow-brutal-sm;
+    }
 }

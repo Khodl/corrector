@@ -2,8 +2,9 @@
 <html lang="{{ app.request.locale }}">
     <head>
         <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Corrector{% endblock %} · Corrector</title>
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo.svg') }}">
         {% block stylesheets %}
         {% endblock %}
 
@@ -18,18 +19,36 @@
         <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
         {% endif %}
     </head>
-    <body>
-        <nav>
-            <a href="{{ path('app_course_index') }}">{{ 'nav.courses'|trans }}</a>
-            <a href="{{ path('app_school_class_index') }}">{{ 'nav.classes'|trans }}</a>
-            <a href="{{ path('app_student_index') }}">{{ 'nav.students'|trans }}</a>
-            <a href="{{ path('app_test_index') }}">{{ 'nav.tests'|trans }}</a>
-            <a href="{{ path('app_inbox') }}">{{ 'nav.inbox'|trans }}</a>
-        </nav>
-        <main>
+    <body class="min-h-screen">
+        {# Menu entry => routes it covers (by prefix), to show where we are. #}
+        {% set route = app.request.attributes.get('_route') ?? '' %}
+        {% set menu = [
+            {label: 'nav.courses', path: 'app_course_index', routes: ['app_course', 'app_lesson']},
+            {label: 'nav.classes', path: 'app_school_class_index', routes: ['app_school_class']},
+            {label: 'nav.students', path: 'app_student_index', routes: ['app_student']},
+            {label: 'nav.tests', path: 'app_test_index', routes: ['app_test', 'app_submission']},
+            {label: 'nav.inbox', path: 'app_inbox', routes: ['app_inbox']},
+        ] %}
+        <header class="border-b-3 border-ink bg-white">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+                <a href="{{ path('app_test_index') }}" class="group flex items-center gap-2.5" aria-label="Corrector">
+                    <img src="{{ asset('images/logo.svg') }}" alt="" width="44" height="44" class="size-11 transition-transform duration-150 group-hover:-rotate-6">
+                    {# Wordmark: heavy type, the "or" underlined with the red pen, like a correction. #}
+                    <span class="text-2xl leading-none font-black tracking-tighter">Correct<span class="underline decoration-danger decoration-4 underline-offset-4">or</span></span>
+                </a>
+                <nav class="flex flex-wrap gap-1">
+                    {% for item in menu %}
+                        {% set current = item.routes|filter(prefix => route starts with prefix)|length > 0 %}
+                        <a href="{{ path(item.path) }}" class="nav-link"{% if current %} aria-current="page"{% endif %}>{{ item.label|trans }}</a>
+                    {% endfor %}
+                </nav>
+            </div>
+        </header>
+        <main class="mx-auto max-w-6xl space-y-8 px-4 py-8">
+            {% set flash_tones = {success: 'success', warning: 'warning', error: 'danger', danger: 'danger'} %}
             {% for type, messages in app.flashes %}
                 {% for message in messages %}
-                    <p class="flash flash-{{ type }}">{{ message|trans }}</p>
+                    <p class="callout tone-{{ flash_tones[type] ?? 'info' }}" role="status">{{ message|trans }}</p>
                 {% endfor %}
             {% endfor %}
             {% block body %}{% endblock %}

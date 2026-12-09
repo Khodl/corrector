@@ -1,119 +1,165 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {# 6.0 → "6", 2.5 → "2.5", null → "—" #}
 {% macro points(value) %}{{ value is null ? '—' : value|round(2) }}{% endmacro %}
+
+{% set Status = enum('App\\Enum\\Assessment\\SubmissionStatus') %}
 
 {% block title %}{{ test.title }}{% endblock %}
 
 {% block body %}
     {% import _self as m %}
-    <h1>{{ test.title }}</h1>
-
-    <h2>{{ 'test.instructions'|trans }}</h2>
-    {% if test.instructions %}
-        <p>{{ test.instructions|nl2br }}</p>
-    {% else %}
-        <p><em>{{ 'test.no_instructions'|trans }}</em></p>
-    {% endif %}
-
-    <p>{{ 'test.max_files_show'|trans({'%count%': test.maxFiles}) }}</p>
-
-    <h2>{{ 'test.grading_instructions'|trans }}</h2>
-    {% if test.gradingInstructions %}
-        <p>{{ test.gradingInstructions|nl2br }}</p>
-    {% else %}
-        <p><em>{{ 'test.no_grading_instructions'|trans }}</em></p>
-    {% endif %}
-
-    <h2>{{ 'test.grading_scale'|trans }}</h2>
-    {% if test.gradingSections is empty %}
-        <p><em>{{ 'test.no_grading_scale'|trans }}</em></p>
-    {% else %}
-        <p><small>{{ 'test.grade_formula'|trans({'%min%': grade_scale().min|round(2), '%max%': grade_scale().max|round(2), '%range%': (grade_scale().max - grade_scale().min)|round(2), '%rounding%': grade_scale().rounding}) }}</small></p>
-        <table>
-            <thead>
-                <tr>
-                    <th>{{ 'grading_section.title'|trans }}</th>
-                    <th>{{ 'grading_section.weight'|trans }}</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for section in test.gradingSections %}
-                <tr>
-                    <td>{{ section.title }}{% if section.optional %} <small>({{ 'grading_section.optional_short'|trans }})</small>{% endif %}</td>
-                    <td>{% if section.optional %}+{% endif %}{{ m.points(section.weight) }}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-            <tfoot>
-                <tr>
-                    <th>{{ 'test.total'|trans }}</th>
-                    <th>{{ m.points(test.totalWeight) }}{% if test.bonusWeight > 0 %} <small>(+{{ m.points(test.bonusWeight) }} {{ 'grading_section.optional_short'|trans }})</small>{% endif %}</th>
-                </tr>
-            </tfoot>
-        </table>
-    {% endif %}
-
-    <h2>{{ 'test.lessons'|trans }} ({{ test.lessons|length }})</h2>
-    <ul>
-        {% for lesson in test.lessons %}
-            <li>
-                <a href="{{ path('app_course_show', {id: lesson.course.id}) }}">{{ lesson.course.title }}</a> —
-                <a href="{{ path('app_lesson_show', {id: lesson.id}) }}">{{ lesson.position }}. {{ lesson.title }}</a>
-            </li>
-        {% else %}
-            <li>{{ 'test.no_lessons'|trans }}</li>
-        {% endfor %}
-    </ul>
-
-    <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }}, {{ 'test.to_grade_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade)}) }}{% if test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview) > 0 %}, <strong>{{ 'test.to_review_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview)}) }}</strong>{% endif %}{% if test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').Graded) > 0 %}, {{ 'test.to_send_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').Graded)}) }}{% endif %})</h2>
-    {% if test.correctionChangedAt %}<p><small>{{ 'test.correction_changed_at'|trans({'%date%': test.correctionChangedAt|date('d/m/Y H:i')}) }}</small></p>{% endif %}
-    <p><a href="{{ path('app_submission_new', {id: test.id}) }}">{{ 'submission.new'|trans }}</a></p>
-    <table>
-        <thead>
-            <tr>
-                <th>{{ 'submission.students'|trans }}</th>
-                <th>{{ 'submission.status_field'|trans }}</th>
-                {% for section in test.gradingSections %}
-                    <th>{{ section.title }} <small>{{ section.optional ? '+' : '/' }}{{ m.points(section.weight) }}</small></th>
-                {% endfor %}
-                {% if test.gradingSections is not empty %}
-                    <th>{{ 'test.total'|trans }} <small>/{{ m.points(test.totalWeight) }}</small></th>
-                    <th>{{ 'test.grade'|trans }} <small>({{ grade_scale().min|round(2) }}–{{ grade_scale().max|round(2) }})</small></th>
-                {% endif %}
-                <th>{{ 'submission.files'|trans }}</th>
-                <th>{{ 'submission.notes'|trans }}</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for submission in test.submissions|sort((a, b) => a.studentNames <=> b.studentNames) %}
-            <tr>
-                <td>{{ submission.studentNames }}{% if submission.group %} <small>({{ 'submission.group'|trans }})</small>{% endif %}</td>
-                <td>{% if submission.toReview %}<strong>{{ submission.status.label|trans }}</strong>{% else %}{{ submission.status.label|trans }}{% endif %}{% if submission.submittedAt %}<br><small>{{ 'submission.submitted_at'|trans({'%date%': submission.submittedAt|date('d/m/Y')}) }}</small>{% endif %}</td>
-                {% for section in test.gradingSections %}
-                    <td>{{ m.points(submission.points(section)) }}</td>
-                {% endfor %}
-                {% if test.gradingSections is not empty %}
-                    <td>{{ m.points(submission.totalPoints) }}</td>
-                    <td><strong>{{ m.points(grade(submission)) }}</strong></td>
-                {% endif %}
-                <td>{{ submission.files|length }}</td>
-                <td>{{ submission.notes|length > 60 ? submission.notes|slice(0, 60) ~ '…' : submission.notes }}</td>
-                <td>
-                    <a href="{{ path('app_submission_edit', {id: submission.id}) }}">{{ 'action.edit'|trans }}</a>
-                    {{ include('_delete_form.html.twig', {action: path('app_submission_delete', {id: submission.id}), token_id: 'delete' ~ submission.id}) }}
-                </td>
-            </tr>
-        {% else %}
-            <tr><td colspan="{{ 6 + test.gradingSections|length + (test.gradingSections is empty ? 0 : 2) }}">{{ 'submission.empty'|trans }}</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <p>
-        <a href="{{ path('app_test_edit', {id: test.id}) }}">{{ 'action.edit'|trans }}</a>
+    {% set actions %}
+        <a href="{{ path('app_test_edit', {id: test.id}) }}" class="btn">{{ 'action.edit'|trans }}</a>
         {{ include('_delete_form.html.twig', {action: path('app_test_delete', {id: test.id}), token_id: 'delete' ~ test.id}) }}
-    </p>
-    <p><a href="{{ path('app_test_index') }}">{{ 'action.back'|trans }}</a></p>
+    {% endset %}
+    {{ ui.page_header(test.title, actions) }}
+
+    <div class="grid gap-8 md:grid-cols-2">
+        {# What the students see: info. #}
+        <section class="card tone-info">
+            <div class="card-header"><h2>{{ 'test.instructions'|trans }}</h2></div>
+            <div class="card-body leading-relaxed">
+                {% if test.instructions %}
+                    <p>{{ test.instructions|nl2br }}</p>
+                {% else %}
+                    <p class="italic text-ink/60">{{ 'test.no_instructions'|trans }}</p>
+                {% endif %}
+                <p><span class="badge">{{ 'test.max_files_show'|trans({'%count%': test.maxFiles}) }}</span></p>
+            </div>
+        </section>
+
+        {# For the teacher only: private. #}
+        <section class="card tone-private">
+            <div class="card-header"><h2>{{ 'test.grading_instructions'|trans }}</h2></div>
+            <div class="card-body leading-relaxed">
+                {% if test.gradingInstructions %}
+                    <p>{{ test.gradingInstructions|nl2br }}</p>
+                {% else %}
+                    <p class="italic text-ink/60">{{ 'test.no_grading_instructions'|trans }}</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <div class="grid gap-8 md:grid-cols-2">
+        <section class="space-y-3">
+            <h2>{{ 'test.grading_scale'|trans }}</h2>
+            {% if test.gradingSections is empty %}
+                <p class="callout tone-warning">{{ 'test.no_grading_scale'|trans }}</p>
+            {% else %}
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>{{ 'grading_section.title'|trans }}</th>
+                                <th class="num">{{ 'grading_section.weight'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for section in test.gradingSections %}
+                            <tr{% if section.optional %} class="bg-bonus-soft"{% endif %}>
+                                <td>{{ section.title }}{% if section.optional %} <span class="badge tone-bonus">{{ 'grading_section.optional_short'|trans }}</span>{% endif %}</td>
+                                <td class="num">{% if section.optional %}+{% endif %}{{ m.points(section.weight) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>{{ 'test.total'|trans }}</th>
+                                <th class="num">{{ m.points(test.totalWeight) }}{% if test.bonusWeight > 0 %} <span class="badge tone-bonus">+{{ m.points(test.bonusWeight) }}</span>{% endif %}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <p class="help">{{ 'test.grade_formula'|trans({'%min%': grade_scale().min|round(2), '%max%': grade_scale().max|round(2), '%range%': (grade_scale().max - grade_scale().min)|round(2), '%rounding%': grade_scale().rounding}) }}</p>
+            {% endif %}
+        </section>
+
+        <section class="space-y-3">
+            <h2>{{ 'test.lessons'|trans }} ({{ test.lessons|length }})</h2>
+            <ul class="list">
+                {% for lesson in test.lessons %}
+                    <li class="flex-wrap">
+                        <a href="{{ path('app_course_show', {id: lesson.course.id}) }}">{{ lesson.course.title }}</a> —
+                        <a href="{{ path('app_lesson_show', {id: lesson.id}) }}">{{ lesson.position }}. {{ lesson.title }}</a>
+                    </li>
+                {% else %}
+                    <li class="empty">{{ 'test.no_lessons'|trans }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }})</h2>
+            <a href="{{ path('app_submission_new', {id: test.id}) }}" class="btn tone-action">+ {{ 'submission.new'|trans }}</a>
+        </div>
+
+        {# Where the correction stands, one colored count per status. #}
+        <div class="flex flex-wrap gap-2">
+            {% for status in Status.cases|filter(s => test.countSubmissions(s) > 0) %}
+                <span class="badge tone-{{ status.tone }} text-sm">{{ status.label|trans }} · {{ test.countSubmissions(status) }}</span>
+            {% endfor %}
+        </div>
+        {% if test.countSubmissions(Status.ToReview) > 0 %}
+            <p class="callout tone-warning">{{ 'test.to_review_count'|trans({'%count%': test.countSubmissions(Status.ToReview)}) }}{% if test.correctionChangedAt %} — {{ 'test.correction_changed_at'|trans({'%date%': test.correctionChangedAt|date('d/m/Y H:i')}) }}{% endif %}</p>
+        {% elseif test.correctionChangedAt %}
+            <p class="help">{{ 'test.correction_changed_at'|trans({'%date%': test.correctionChangedAt|date('d/m/Y H:i')}) }}</p>
+        {% endif %}
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{{ 'submission.students'|trans }}</th>
+                        <th>{{ 'submission.status_field'|trans }}</th>
+                        {% for section in test.gradingSections %}
+                            <th class="num{{ section.optional ? ' bg-bonus' }}">{{ section.title }} <span class="font-mono normal-case">{{ section.optional ? '+' : '/' }}{{ m.points(section.weight) }}</span></th>
+                        {% endfor %}
+                        {% if test.gradingSections is not empty %}
+                            <th class="num">{{ 'test.total'|trans }} <span class="font-mono normal-case">/{{ m.points(test.totalWeight) }}</span></th>
+                            <th class="num bg-action">{{ 'test.grade'|trans }} <span class="font-mono normal-case">{{ grade_scale().min|round(2) }}–{{ grade_scale().max|round(2) }}</span></th>
+                        {% endif %}
+                        <th class="num">{{ 'submission.files'|trans }}</th>
+                        <th>{{ 'submission.notes'|trans }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for submission in test.submissions|sort((a, b) => a.studentNames <=> b.studentNames) %}
+                    <tr>
+                        <td>
+                            <a href="{{ path('app_submission_edit', {id: submission.id}) }}">{{ submission.studentNames }}</a>
+                            {% if submission.group %} <span class="badge tone-neutral">{{ 'submission.group'|trans }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {{ ui.status(submission.status) }}
+                            {% if submission.submittedAt %}<br><small>{{ 'submission.submitted_at'|trans({'%date%': submission.submittedAt|date('d/m/Y')}) }}</small>{% endif %}
+                        </td>
+                        {% for section in test.gradingSections %}
+                            <td class="num">{{ m.points(submission.points(section)) }}</td>
+                        {% endfor %}
+                        {% if test.gradingSections is not empty %}
+                            <td class="num">{{ m.points(submission.totalPoints) }}</td>
+                            <td class="num text-lg font-black">{{ m.points(grade(submission)) }}</td>
+                        {% endif %}
+                        <td class="num">{{ submission.files|length }}</td>
+                        <td class="max-w-56 text-sm">{% if submission.notes %}<span class="border-l-4 border-private pl-2">{{ submission.notes|length > 60 ? submission.notes|slice(0, 60) ~ '…' : submission.notes }}</span>{% endif %}</td>
+                        <td class="text-right whitespace-nowrap">
+                            <a href="{{ path('app_submission_edit', {id: submission.id}) }}" class="btn btn-sm">{{ 'action.edit'|trans }}</a>
+                            {{ include('_delete_form.html.twig', {action: path('app_submission_delete', {id: submission.id}), token_id: 'delete' ~ submission.id, small: true}) }}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="{{ 5 + test.gradingSections|length + (test.gradingSections is empty ? 0 : 2) }}" class="empty">{{ 'submission.empty'|trans }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{ ui.back(path('app_test_index')) }}
 {% endblock %}

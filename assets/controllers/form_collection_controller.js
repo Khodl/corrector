@@ -29,6 +29,7 @@ export default class extends Controller {
     addRemoveButton(entry) {
         const button = document.createElement('button');
         button.type = 'button';
+        button.className = 'btn btn-sm tone-danger';
         button.textContent = this.removeLabelValue || '×';
         button.addEventListener('click', () => entry.remove());
         entry.appendChild(button);

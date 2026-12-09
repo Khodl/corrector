@@ -1,0 +1,70 @@
+{# Neobrutalist form theme: the look comes from assets/styles/app.css (.field, .choices, .errors…). #}
+{% extends 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set row_attr = row_attr|merge({class: ('field ' ~ (row_attr.class ?? ''))|trim}) -%}
+    {%- set widget_attr = {} -%}
+    {%- if help is not empty -%}
+        {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
+    {%- endif -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{# Checkbox: the box, then its label on the same line. #}
+{%- block checkbox_row -%}
+    {%- set row_attr = row_attr|merge({class: ('checkbox-row ' ~ (row_attr.class ?? ''))|trim}) -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_widget(form) -}}
+        {{- form_label(form) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{# Several choices (radios, checkboxes): clickable chips; a choice's data-tone colors it when checked. #}
+{%- block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }}>
+        <div class="choices">
+            {%- for child in form %}
+                {%- set tone = child.vars.attr['data-tone'] ?? null -%}
+                <label class="choice{{ tone ? ' tone-' ~ tone }}" for="{{ child.vars.id }}">
+                    {{- form_widget(child) -}}
+                    <span>{{ child.vars.label|trans(child.vars.label_translation_parameters, choice_translation_domain) }}</span>
+                </label>
+            {%- endfor -%}
+        </div>
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{# The label of an expanded choice is a field label, not attached to one input. #}
+{%- block choice_label -%}
+    {%- if expanded -%}
+        {%- set label_attr = label_attr|merge({class: ('field-label ' ~ (label_attr.class ?? ''))|trim}) -%}
+        {%- set element = 'span' -%}
+    {%- endif -%}
+    {{- block('form_label') -}}
+{%- endblock choice_label -%}
+
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        {%- set help_attr = help_attr|merge({class: ('help ' ~ (help_attr.class ?? ''))|trim}) -%}
+        <p id="{{ id }}_help"{% with {attr: help_attr} %}{{ block('attributes') }}{% endwith %}>
+            {{- block('form_help_content') -}}
+        </p>
+    {%- endif -%}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="errors" role="alert">
+            {%- for error in errors -%}
+                <li>{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}

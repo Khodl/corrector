@@ -1,32 +1,34 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ 'course.title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'course.title'|trans }}</h1>
+    {% set actions %}<a href="{{ path('app_course_new') }}" class="btn tone-action">+ {{ 'course.new'|trans }}</a>{% endset %}
+    {{ ui.page_header('course.title'|trans, actions) }}
 
-    <p><a href="{{ path('app_course_new') }}">{{ 'course.new'|trans }}</a></p>
-
-    <table>
-        <thead>
-            <tr>
-                <th>{{ 'course.title_field'|trans }}</th>
-                <th>{{ 'course.lessons'|trans }}</th>
-                <th>{{ 'course.classes'|trans }}</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for course in courses %}
-            <tr>
-                <td><a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a></td>
-                <td>{{ course.lessons|length }}</td>
-                <td>{{ course.schoolClasses|map(c => c.name)|join(', ') }}</td>
-                <td><a href="{{ path('app_course_edit', {id: course.id}) }}">{{ 'action.edit'|trans }}</a></td>
-            </tr>
-        {% else %}
-            <tr><td colspan="4">{{ 'course.empty'|trans }}</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ 'course.title_field'|trans }}</th>
+                    <th class="num">{{ 'course.lessons'|trans }}</th>
+                    <th>{{ 'course.classes'|trans }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for course in courses %}
+                <tr>
+                    <td><a href="{{ path('app_course_show', {id: course.id}) }}">{{ course.title }}</a></td>
+                    <td class="num">{{ course.lessons|length }}</td>
+                    <td>{{ course.schoolClasses|map(c => c.name)|join(', ') }}</td>
+                    <td class="text-right"><a href="{{ path('app_course_edit', {id: course.id}) }}" class="btn btn-sm">{{ 'action.edit'|trans }}</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="empty">{{ 'course.empty'|trans }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

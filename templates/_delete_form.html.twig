@@ -1,4 +1,4 @@
-<form method="post" action="{{ action }}" onsubmit="return confirm('{{ 'action.delete_confirm'|trans|e('js') }}');" style="display:inline">
+<form method="post" action="{{ action }}" onsubmit="return confirm('{{ (confirm_message ?? 'action.delete_confirm')|trans|e('js') }}');" class="inline">
     <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
-    <button>{{ 'action.delete'|trans }}</button>
+    <button class="btn {{ small ?? false ? 'btn-sm' }} tone-danger">{{ (label ?? 'action.delete')|trans }}</button>
 </form>

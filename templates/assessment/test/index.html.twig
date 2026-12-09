@@ -1,38 +1,44 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+
+{% set Status = enum('App\\Enum\\Assessment\\SubmissionStatus') %}
 
 {% block title %}{{ 'test.title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'test.title'|trans }}</h1>
+    {% set actions %}<a href="{{ path('app_test_new') }}" class="btn tone-action">+ {{ 'test.new'|trans }}</a>{% endset %}
+    {{ ui.page_header('test.title'|trans, actions) }}
 
-    <p><a href="{{ path('app_test_new') }}">{{ 'test.new'|trans }}</a></p>
-
-    <table>
-        <thead>
-            <tr>
-                <th>{{ 'test.title_field'|trans }}</th>
-                <th>{{ 'test.lessons'|trans }}</th>
-                <th>{{ 'test.submissions'|trans }}</th>
-                <th>{{ 'submission_status.to_grade'|trans }}</th>
-                <th>{{ 'submission_status.to_review'|trans }}</th>
-                <th>{{ 'submission_status.submitted'|trans }}</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for test in tests %}
-            <tr>
-                <td><a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a></td>
-                <td>{{ test.lessons|length }}</td>
-                <td>{{ test.countSubmissions }}</td>
-                <td>{{ test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade) }}</td>
-                <td>{{ test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview) ?: '' }}</td>
-                <td>{{ test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').Submitted) }}</td>
-                <td><a href="{{ path('app_test_edit', {id: test.id}) }}">{{ 'action.edit'|trans }}</a></td>
-            </tr>
-        {% else %}
-            <tr><td colspan="7">{{ 'test.empty'|trans }}</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ 'test.title_field'|trans }}</th>
+                    <th class="num">{{ 'test.lessons'|trans }}</th>
+                    <th class="num">{{ 'test.submissions'|trans }}</th>
+                    {% for status in Status.cases %}
+                        <th class="num">{{ status.label|trans }}</th>
+                    {% endfor %}
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for test in tests %}
+                <tr>
+                    <td><a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a></td>
+                    <td class="num">{{ test.lessons|length }}</td>
+                    <td class="num">{{ test.countSubmissions }}</td>
+                    {% for status in Status.cases %}
+                        {% set count = test.countSubmissions(status) %}
+                        {# Only the statuses present are colored, so what needs work stands out. #}
+                        <td class="num">{% if count > 0 %}<span class="badge tone-{{ status.tone }}">{{ count }}</span>{% else %}<span class="text-ink/30">0</span>{% endif %}</td>
+                    {% endfor %}
+                    <td class="text-right"><a href="{{ path('app_test_edit', {id: test.id}) }}" class="btn btn-sm">{{ 'action.edit'|trans }}</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="{{ 4 + Status.cases|length }}" class="empty">{{ 'test.empty'|trans }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

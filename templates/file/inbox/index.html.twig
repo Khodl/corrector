@@ -1,44 +1,48 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ 'inbox.title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'inbox.title'|trans }}</h1>
-    <p>{{ 'inbox.intro'|trans }}</p>
+    {{ ui.page_header('inbox.title'|trans) }}
 
-    {{ form_start(form) }}
-        {{ form_row(form.files) }}
-        <button type="submit">{{ 'inbox.upload'|trans }}</button>
+    {{ form_start(form, {attr: {class: 'card tone-action max-w-3xl'}}) }}
+        <div class="card-body">
+            <p class="font-semibold">{{ 'inbox.intro'|trans }}</p>
+            {{ form_row(form.files) }}
+            <button type="submit" class="btn tone-action">↑ {{ 'inbox.upload'|trans }}</button>
+        </div>
     {{ form_end(form) }}
 
-    <h2>{{ 'inbox.waiting'|trans({'%count%': files|length}) }}</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>{{ 'inbox.file_name'|trans }}</th>
-                <th>{{ 'inbox.origin'|trans }}</th>
-                <th>{{ 'inbox.size'|trans }}</th>
-                <th>{{ 'inbox.added_at'|trans }}</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for file in files %}
-            <tr>
-                <td><a href="{{ path('app_inbox_file', {id: file.id}) }}">{{ file.fileName }}</a> <small>{{ file.storedFile.mimeType }}</small></td>
-                <td>{{ file.origin ?? '—' }}</td>
-                <td>{{ file.storedFile.sizeInKb }} Ko</td>
-                <td>{{ file.createdAt|date('d/m/Y H:i') }}</td>
-                <td>
-                    <form method="post" action="{{ path('app_inbox_discard', {id: file.id}) }}" onsubmit="return confirm('{{ 'inbox.discard_confirm'|trans|e('js') }}')">
-                        <input type="hidden" name="_token" value="{{ csrf_token('discard' ~ file.id) }}">
-                        <button type="submit">{{ 'inbox.discard'|trans }}</button>
-                    </form>
-                </td>
-            </tr>
-        {% else %}
-            <tr><td colspan="5">{{ 'inbox.empty'|trans }}</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <section class="space-y-3">
+        <h2>{% if files is not empty %}<span class="badge tone-warning mr-2 align-middle text-sm">{{ files|length }}</span>{% endif %}{{ 'inbox.waiting'|trans({'%count%': files|length}) }}</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{{ 'inbox.file_name'|trans }}</th>
+                        <th>{{ 'inbox.origin'|trans }}</th>
+                        <th class="num">{{ 'inbox.size'|trans }}</th>
+                        <th>{{ 'inbox.added_at'|trans }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for file in files %}
+                    <tr>
+                        <td><a href="{{ path('app_inbox_file', {id: file.id}) }}">{{ file.fileName }}</a><br><small class="font-mono">{{ file.storedFile.mimeType }}</small></td>
+                        <td class="text-sm">{{ file.origin ?? '—' }}</td>
+                        <td class="num">{{ file.storedFile.sizeInKb }} Ko</td>
+                        <td class="font-mono text-sm whitespace-nowrap">{{ file.createdAt|date('d/m/Y H:i') }}</td>
+                        <td class="text-right">
+                            {{ include('_delete_form.html.twig', {action: path('app_inbox_discard', {id: file.id}), token_id: 'discard' ~ file.id, small: true, label: 'inbox.discard', confirm_message: 'inbox.discard_confirm'}) }}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="empty">{{ 'inbox.empty'|trans }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

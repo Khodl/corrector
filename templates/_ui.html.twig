@@ -1,0 +1,20 @@
+{# Small UI pieces shared by the pages. Colors follow their meaning (see assets/styles/app.css). #}
+
+{# Title of a page, with its actions on the right and an optional line above it (e.g. the parent). #}
+{% macro page_header(title, actions = '', kicker = '') %}
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="space-y-1">
+            {% if kicker %}<p class="text-sm font-bold">{{ kicker }}</p>{% endif %}
+            <h1>{{ title }}</h1>
+        </div>
+        {% if actions %}<div class="flex flex-wrap gap-3">{{ actions }}</div>{% endif %}
+    </div>
+{% endmacro %}
+
+{% macro status(status) %}
+    <span class="badge tone-{{ status.tone }}">{{ status.label|trans }}</span>
+{% endmacro %}
+
+{% macro back(href, label = 'action.back') %}
+    <p><a href="{{ href }}" class="btn btn-sm">← {{ label|trans }}</a></p>
+{% endmacro %}
