@@ -15,6 +15,7 @@
                 <th>{{ 'test.submissions'|trans }}</th>
                 <th>{{ 'submission_status.to_grade'|trans }}</th>
                 <th>{{ 'submission_status.to_review'|trans }}</th>
+                <th>{{ 'submission_status.submitted'|trans }}</th>
                 <th></th>
             </tr>
         </thead>
@@ -26,10 +27,11 @@
                 <td>{{ test.countSubmissions }}</td>
                 <td>{{ test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade) }}</td>
                 <td>{{ test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview) ?: '' }}</td>
+                <td>{{ test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').Submitted) }}</td>
                 <td><a href="{{ path('app_test_edit', {id: test.id}) }}">{{ 'action.edit'|trans }}</a></td>
             </tr>
         {% else %}
-            <tr><td colspan="6">{{ 'test.empty'|trans }}</td></tr>
+            <tr><td colspan="7">{{ 'test.empty'|trans }}</td></tr>
         {% endfor %}
         </tbody>
     </table>

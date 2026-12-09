@@ -7,10 +7,12 @@ mcp:
                 Administration of a teacher's courses. Courses contain ordered lessons; a class follows zero, one or several
                 courses and has students (a student can be in several classes); a test covers zero, one or several lessons, and each
                 student hands in at most one submission per test, alone or as part of a group of students who answered
-                together; a submission is "to_grade", "graded" or "to_review". "to_review" is set by the app on every graded
+                together; a submission is "to_grade", "graded", "submitted" (graded and its grade sent out to the student or
+                the school, set by the teacher) or "to_review". "to_review" is set by the app on every graded or submitted
                 submission of a test when its instructions, grading instructions or grading scale change, so that every
                 student is corrected against the same criteria: correct it again (points and feedback), then set it to
-                "graded".
+                "graded". When it has a submittedAt, its old grade was already sent out: tell the teacher to send the new one.
+                Never set "submitted" yourself unless the teacher says the grade was sent.
                 A test has instructions for the students, grading instructions (how to correct it) and a grading scale
                 ("barème"): sections in order, each worth some points (its weight). Grading a submission means giving it
                 points in each section (grade_submission), from 0 to the section weight; read the grading instructions first.

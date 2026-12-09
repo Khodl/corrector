@@ -309,7 +309,7 @@ final class AssessmentTools extends AbstractAdminTools
      * @param list<string>     $studentIds Id of the student, or ids of every member of the group (at least one)
      * @param string|null      $content    The answer as text; leave empty for a paper copy or a file
      * @param string|null      $notes      The teacher's context: handed in late, done at home, oral complement…
-     * @param SubmissionStatus $status     Whether it is graded yet ("to_review" is set by the app when the correction changes)
+     * @param SubmissionStatus $status     Whether it is graded yet, and its grade sent out ("submitted"); "to_review" is set by the app when the correction changes
      *
      * @return array<string, mixed>
      */

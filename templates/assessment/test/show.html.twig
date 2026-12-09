@@ -66,7 +66,7 @@
         {% endfor %}
     </ul>
 
-    <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }}, {{ 'test.to_grade_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade)}) }}{% if test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview) > 0 %}, <strong>{{ 'test.to_review_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview)}) }}</strong>{% endif %})</h2>
+    <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }}, {{ 'test.to_grade_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToGrade)}) }}{% if test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview) > 0 %}, <strong>{{ 'test.to_review_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').ToReview)}) }}</strong>{% endif %}{% if test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').Graded) > 0 %}, {{ 'test.to_send_count'|trans({'%count%': test.countSubmissions(enum('App\\Enum\\Assessment\\SubmissionStatus').Graded)}) }}{% endif %})</h2>
     {% if test.correctionChangedAt %}<p><small>{{ 'test.correction_changed_at'|trans({'%date%': test.correctionChangedAt|date('d/m/Y H:i')}) }}</small></p>{% endif %}
     <p><a href="{{ path('app_submission_new', {id: test.id}) }}">{{ 'submission.new'|trans }}</a></p>
     <table>
@@ -90,7 +90,7 @@
         {% for submission in test.submissions|sort((a, b) => a.studentNames <=> b.studentNames) %}
             <tr>
                 <td>{{ submission.studentNames }}{% if submission.group %} <small>({{ 'submission.group'|trans }})</small>{% endif %}</td>
-                <td>{% if submission.toReview %}<strong>{{ submission.status.label|trans }}</strong>{% else %}{{ submission.status.label|trans }}{% endif %}</td>
+                <td>{% if submission.toReview %}<strong>{{ submission.status.label|trans }}</strong>{% else %}{{ submission.status.label|trans }}{% endif %}{% if submission.submittedAt %}<br><small>{{ 'submission.submitted_at'|trans({'%date%': submission.submittedAt|date('d/m/Y')}) }}</small>{% endif %}</td>
                 {% for section in test.gradingSections %}
                     <td>{{ m.points(submission.points(section)) }}</td>
                 {% endfor %}

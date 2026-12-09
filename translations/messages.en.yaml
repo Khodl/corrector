@@ -82,6 +82,7 @@ test:
     no_lessons: Not linked to any lesson.
     submissions: Submissions
     to_grade_count: "%count% to grade"
+    to_send_count: "%count% not sent yet"
     to_review_count: "%count% to review"
     correction_changed_at: "Instructions or grading scale changed on %date%"
 
@@ -119,6 +120,8 @@ submission:
     file_content_missing: content missing — upload it again
     grade_pending: every section needs its points
     back_to_test: Back to the test
+    already_submitted_warning: "The grade was already sent on %submitted_at%: once reviewed, send the new grade, then set it to “Grade sent”."
+    submitted_at: "Grade sent on %date%"
     to_review_warning: "Graded on %graded_at%, but the instructions or the grading scale changed on %changed_at%: review the correction, then set it back to “Graded”."
 
 inbox:
@@ -151,6 +154,7 @@ submission_status:
     to_grade: To grade
     graded: Graded
     to_review: To review
+    submitted: Grade sent
 
 ai_question:
     status:

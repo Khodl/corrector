@@ -17,6 +17,11 @@
 
     {% if submission.toReview %}
         <p><strong>{{ 'submission.to_review_warning'|trans({'%graded_at%': submission.gradedAt ? submission.gradedAt|date('d/m/Y H:i') : '—', '%changed_at%': test.correctionChangedAt ? test.correctionChangedAt|date('d/m/Y H:i') : '—'}) }}</strong></p>
+        {% if submission.submittedAt %}
+            <p><strong>{{ 'submission.already_submitted_warning'|trans({'%submitted_at%': submission.submittedAt|date('d/m/Y H:i')}) }}</strong></p>
+        {% endif %}
+    {% elseif submission.submittedAt %}
+        <p><small>{{ 'submission.submitted_at'|trans({'%date%': submission.submittedAt|date('d/m/Y H:i')}) }}</small></p>
     {% endif %}
 
     {{ form_start(form) }}

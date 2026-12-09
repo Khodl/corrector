@@ -82,6 +82,7 @@ test:
     no_lessons: Rattaché à aucune leçon.
     submissions: Rendus
     to_grade_count: "%count% à corriger"
+    to_send_count: "%count% non transmise(s)"
     to_review_count: "%count% à revoir"
     correction_changed_at: "Consignes ou barème modifiés le %date%"
 
@@ -119,6 +120,8 @@ submission:
     file_content_missing: contenu manquant — renvoyez le fichier
     grade_pending: il manque des points dans certaines parties
     back_to_test: Retour au test
+    already_submitted_warning: "Note déjà transmise le %submitted_at% : une fois revue, transmettez la nouvelle note, puis passez-le en « Note transmise »."
+    submitted_at: "Note transmise le %date%"
     to_review_warning: "Corrigé le %graded_at%, mais les consignes ou le barème ont changé le %changed_at% : revoyez la correction, puis repassez-le en « Corrigé »."
 
 inbox:
@@ -151,6 +154,7 @@ submission_status:
     to_grade: À corriger
     graded: Corrigé
     to_review: À revoir
+    submitted: Note transmise
 
 ai_question:
     status:

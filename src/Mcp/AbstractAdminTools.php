@@ -197,6 +197,8 @@ abstract class AbstractAdminTools
             'submissionCount' => $test->countSubmissions(),
             'toGradeCount' => $test->countSubmissions(SubmissionStatus::ToGrade),
             'toReviewCount' => $test->countSubmissions(SubmissionStatus::ToReview),
+            'gradedNotSubmittedCount' => $test->countSubmissions(SubmissionStatus::Graded),
+            'submittedCount' => $test->countSubmissions(SubmissionStatus::Submitted),
             'correctionChangedAt' => $test->getCorrectionChangedAt()?->format(\DATE_ATOM),
             'maxFiles' => $test->getMaxFiles(),
             'gradingSectionCount' => $test->getGradingSections()->count(),
@@ -262,6 +264,8 @@ abstract class AbstractAdminTools
             'isGroup' => $submission->isGroup(),
             'status' => $submission->getStatus()->value,
             'gradedAt' => $submission->getGradedAt()?->format(\DATE_ATOM),
+            // Kept when it goes back to "to_review": the grade sent out then must be sent again once reviewed.
+            'submittedAt' => $submission->getSubmittedAt()?->format(\DATE_ATOM),
             'hasContent' => null !== $submission->getContent(),
             'hasNotes' => null !== $submission->getNotes(),
             'hasReview' => $submission->hasReview(),

@@ -45,9 +45,13 @@ class Submission
     #[Assert\NotNull]
     private SubmissionStatus $status = SubmissionStatus::ToGrade;
 
-    /** When it last became "graded"; compared with the test's correctionChangedAt. */
+    /** When its correction was last finished ("graded" or "submitted"); compared with the test's correctionChangedAt. */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $gradedAt = null;
+
+    /** When the grade was last sent out; kept when the submission goes back to review, to know it must be sent again. */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $submittedAt = null;
 
     /** The student's answer as text; empty when it was handed in on paper or as a file. */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -479,8 +483,12 @@ class Submission
 
     public function setStatus(SubmissionStatus $status): static
     {
-        if (SubmissionStatus::Graded === $status && SubmissionStatus::Graded !== $this->status) {
+        // Saving it again with the same status (a form does) keeps the dates; going from graded to submitted keeps gradedAt.
+        if ($status->isCorrected() && !$this->status->isCorrected()) {
             $this->gradedAt = new \DateTimeImmutable();
+        }
+        if (SubmissionStatus::Submitted === $status && SubmissionStatus::Submitted !== $this->status) {
+            $this->submittedAt = new \DateTimeImmutable();
         }
         $this->status = $status;
 
@@ -495,6 +503,22 @@ class Submission
     public function getGradedAt(): ?\DateTimeImmutable
     {
         return $this->gradedAt;
+    }
+
+    public function getSubmittedAt(): ?\DateTimeImmutable
+    {
+        return $this->submittedAt;
+    }
+
+    public function isSubmitted(): bool
+    {
+        return SubmissionStatus::Submitted === $this->status;
+    }
+
+    /** Graded, whether the grade was sent out or not. */
+    public function isCorrected(): bool
+    {
+        return $this->status->isCorrected();
     }
 
     public function isToReview(): bool

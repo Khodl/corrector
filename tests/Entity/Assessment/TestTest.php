@@ -112,4 +112,33 @@ class TestTest extends TestCase
         $submission->setStatus(SubmissionStatus::Graded);
         self::assertSame($first, $submission->getGradedAt());
     }
+
+    public function testSubmittedGradeKeepsItsDatesAndGoesToReviewWhenTheCorrectionChanges(): void
+    {
+        $test = (new Test())->setTitle('Quiz — HTML & CSS')->setGradingInstructions('One point per answer.');
+        $submission = (new Submission())->setStatus(SubmissionStatus::Graded);
+        $test->addSubmission($submission);
+        $gradedAt = $submission->getGradedAt();
+
+        // Graded → submitted: the grading date stays, the sending date is set.
+        $submission->setStatus(SubmissionStatus::Submitted);
+        self::assertSame($gradedAt, $submission->getGradedAt());
+        $submittedAt = $submission->getSubmittedAt();
+        self::assertNotNull($submittedAt);
+        self::assertTrue($submission->isCorrected());
+
+        // Saved again as submitted: same date.
+        $submission->setStatus(SubmissionStatus::Submitted);
+        self::assertSame($submittedAt, $submission->getSubmittedAt());
+
+        // The correction changes: to review, and it remembers the grade was already sent.
+        $test->setGradingInstructions("One point per answer.\nHalf a point for a right selector.");
+        self::assertTrue($submission->isToReview());
+        self::assertSame($submittedAt, $submission->getSubmittedAt());
+
+        // Reviewed and sent again straight away: both dates are new.
+        $submission->setStatus(SubmissionStatus::Submitted);
+        self::assertNotSame($gradedAt, $submission->getGradedAt());
+        self::assertNotSame($submittedAt, $submission->getSubmittedAt());
+    }
 }

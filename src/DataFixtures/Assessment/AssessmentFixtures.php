@@ -29,7 +29,8 @@ use Faker\Generator;
  * tests accepting one file (the default) or three, a submission using two of its three, an optional section
  * (extra points) scored for some students only, graded submissions with a review and feedback (some parts
  * left empty), a submission with a partial assessment, submissions to grade with none, a test whose grading
- * instructions changed after grading (submissions to review, two of them graded again).
+ * instructions changed after grading (submissions to review, some of them with a grade already sent out, two
+ * graded again), grades sent out (submitted) and graded ones not sent yet.
  */
 class AssessmentFixtures extends Fixture implements DependentFixtureInterface
 {
@@ -120,6 +121,19 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
                     }
                     $this->assess($submission, $test === $quiz ? $en : $fr);
                 }
+            }
+        }
+
+        // Grades sent out: three of $loops (sent before the change below, so to review and to send again), half of $quiz.
+        $sent = 0;
+        foreach ($loops->getSubmissions() as $submission) {
+            if ($submission->isGraded() && $sent++ < 3) {
+                $submission->setStatus(SubmissionStatus::Submitted);
+            }
+        }
+        foreach (array_values($quiz->getSubmissions()->toArray()) as $i => $submission) {
+            if (0 === $i % 2) {
+                $submission->setStatus(SubmissionStatus::Submitted);
             }
         }
 

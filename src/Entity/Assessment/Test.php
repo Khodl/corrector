@@ -298,14 +298,14 @@ class Test
     }
 
     /**
-     * What the correction relies on has changed: every graded submission must be reviewed again.
+     * What the correction relies on has changed: every graded submission, its grade sent out or not, must be reviewed again.
      * Called by the setters of the instructions and of the grading scale, only when a value really changes.
      */
     public function correctionChanged(): void
     {
         $this->correctionChangedAt = new \DateTimeImmutable();
         foreach ($this->submissions as $submission) {
-            if ($submission->isGraded()) {
+            if ($submission->isCorrected()) {
                 $submission->setStatus(SubmissionStatus::ToReview);
             }
         }
