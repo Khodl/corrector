@@ -74,4 +74,19 @@ class SubmissionTest extends TestCase
         $elsewhere = (new Submission())->setTest((new Test())->setTitle('Quiz'))->addStudent($jack);
         self::assertCount(0, $this->validator->validate($elsewhere));
     }
+
+    public function testReviewAndFeedbackAreSeparate(): void
+    {
+        $submission = new Submission();
+        self::assertFalse($submission->hasReview());
+        self::assertFalse($submission->hasFeedback());
+
+        // A private review only: no feedback for the student yet.
+        $submission->setReviewExtra('Une page de CSS non demandée — not asked for.');
+        self::assertTrue($submission->hasReview());
+        self::assertFalse($submission->hasFeedback());
+
+        $submission->setFeedbackOutro('Bon travail, continue ainsi !');
+        self::assertTrue($submission->hasFeedback());
+    }
 }

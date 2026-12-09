@@ -95,6 +95,20 @@ submission:
     content: Content
     notes: Notes
     notes_help: Your context — handed in late, done at home, oral complement…
+    review: Review (for you)
+    review_help: Your own review of the submission, never shown to the student.
+    review_good: There and good
+    review_bad: There but not good
+    review_missing: Missing
+    review_extra: Extra (not asked for)
+    feedback: Feedback for the student
+    feedback_help: The text the student will read, in this order.
+    feedback_intro: Introduction
+    feedback_good: Good
+    feedback_bad: To improve
+    feedback_missing: Missing
+    feedback_extra: Extra
+    feedback_outro: Conclusion
     files: Files
     no_files: No files.
     add_files: Add files

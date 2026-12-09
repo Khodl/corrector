@@ -95,6 +95,20 @@ submission:
     content: Contenu
     notes: Notes
     notes_help: Votre contexte — rendu en retard, fait à la maison, complément à l'oral…
+    review: Analyse (pour vous)
+    review_help: Votre analyse du rendu, jamais montrée à l'élève.
+    review_good: Présent et bon
+    review_bad: Présent mais pas bon
+    review_missing: Manquant
+    review_extra: En plus (non demandé)
+    feedback: Retour à l'élève
+    feedback_help: Le texte que l'élève lira, dans cet ordre.
+    feedback_intro: Introduction
+    feedback_good: Points forts
+    feedback_bad: À améliorer
+    feedback_missing: Ce qui manque
+    feedback_extra: En plus
+    feedback_outro: Conclusion
     files: Fichiers
     no_files: Aucun fichier.
     add_files: Ajouter des fichiers

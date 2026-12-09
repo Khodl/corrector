@@ -63,6 +63,44 @@ class Submission
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
 
+    // The teacher's own review, never shown to the student.
+
+    /** What was there and good. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $reviewGood = null;
+
+    /** What was there but not good. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $reviewBad = null;
+
+    /** What was missing. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $reviewMissing = null;
+
+    /** What was there but not asked for. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $reviewExtra = null;
+
+    // The feedback written for the student, read in order: intro, good, bad, missing, extra, outro.
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $feedbackIntro = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $feedbackGood = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $feedbackBad = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $feedbackMissing = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $feedbackExtra = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $feedbackOutro = null;
+
     /**
      * Points per section of the test's grading scale; a section without score is not graded yet.
      *
@@ -268,6 +306,136 @@ class Submission
         $this->notes = $notes;
 
         return $this;
+    }
+
+    public function getReviewGood(): ?string
+    {
+        return $this->reviewGood;
+    }
+
+    public function setReviewGood(?string $reviewGood): static
+    {
+        $this->reviewGood = $reviewGood;
+
+        return $this;
+    }
+
+    public function getReviewBad(): ?string
+    {
+        return $this->reviewBad;
+    }
+
+    public function setReviewBad(?string $reviewBad): static
+    {
+        $this->reviewBad = $reviewBad;
+
+        return $this;
+    }
+
+    public function getReviewMissing(): ?string
+    {
+        return $this->reviewMissing;
+    }
+
+    public function setReviewMissing(?string $reviewMissing): static
+    {
+        $this->reviewMissing = $reviewMissing;
+
+        return $this;
+    }
+
+    public function getReviewExtra(): ?string
+    {
+        return $this->reviewExtra;
+    }
+
+    public function setReviewExtra(?string $reviewExtra): static
+    {
+        $this->reviewExtra = $reviewExtra;
+
+        return $this;
+    }
+
+    public function getFeedbackIntro(): ?string
+    {
+        return $this->feedbackIntro;
+    }
+
+    public function setFeedbackIntro(?string $feedbackIntro): static
+    {
+        $this->feedbackIntro = $feedbackIntro;
+
+        return $this;
+    }
+
+    public function getFeedbackGood(): ?string
+    {
+        return $this->feedbackGood;
+    }
+
+    public function setFeedbackGood(?string $feedbackGood): static
+    {
+        $this->feedbackGood = $feedbackGood;
+
+        return $this;
+    }
+
+    public function getFeedbackBad(): ?string
+    {
+        return $this->feedbackBad;
+    }
+
+    public function setFeedbackBad(?string $feedbackBad): static
+    {
+        $this->feedbackBad = $feedbackBad;
+
+        return $this;
+    }
+
+    public function getFeedbackMissing(): ?string
+    {
+        return $this->feedbackMissing;
+    }
+
+    public function setFeedbackMissing(?string $feedbackMissing): static
+    {
+        $this->feedbackMissing = $feedbackMissing;
+
+        return $this;
+    }
+
+    public function getFeedbackExtra(): ?string
+    {
+        return $this->feedbackExtra;
+    }
+
+    public function setFeedbackExtra(?string $feedbackExtra): static
+    {
+        $this->feedbackExtra = $feedbackExtra;
+
+        return $this;
+    }
+
+    public function getFeedbackOutro(): ?string
+    {
+        return $this->feedbackOutro;
+    }
+
+    public function setFeedbackOutro(?string $feedbackOutro): static
+    {
+        $this->feedbackOutro = $feedbackOutro;
+
+        return $this;
+    }
+
+    public function hasReview(): bool
+    {
+        return null !== ($this->reviewGood ?? $this->reviewBad ?? $this->reviewMissing ?? $this->reviewExtra);
+    }
+
+    public function hasFeedback(): bool
+    {
+        return null !== ($this->feedbackIntro ?? $this->feedbackGood ?? $this->feedbackBad ?? $this->feedbackMissing ?? $this->feedbackExtra ?? $this->feedbackOutro);
     }
 
     /**

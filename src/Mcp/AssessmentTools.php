@@ -426,6 +426,58 @@ final class AssessmentTools extends AbstractAdminTools
     }
 
     /**
+     * Writes the assessment of a submission in two parts. Omitted fields keep their value; "" clears one.
+     * The review is the teacher's own analysis, never shown to the student: what was there and good, there but
+     * not good, missing, and extra (there but not asked for). The feedback is the text the student reads, in this
+     * order: intro, good, bad, missing, extra, outro. Write the feedback to the student (or the group) directly,
+     * in the language of the test.
+     *
+     * @param string      $id              Submission id
+     * @param string|null $reviewGood      For the teacher: what was there and good
+     * @param string|null $reviewBad       For the teacher: what was there but not good
+     * @param string|null $reviewMissing   For the teacher: what was missing
+     * @param string|null $reviewExtra     For the teacher: what was there but not asked for
+     * @param string|null $feedbackIntro   For the student: opening words
+     * @param string|null $feedbackGood    For the student: what was good
+     * @param string|null $feedbackBad     For the student: what was not good, and how to improve it
+     * @param string|null $feedbackMissing For the student: what was missing
+     * @param string|null $feedbackExtra   For the student: what was there but not asked for
+     * @param string|null $feedbackOutro   For the student: closing words
+     *
+     * @return array<string, mixed>
+     */
+    #[McpTool(name: 'write_submission_feedback', annotations: new ToolAnnotations(idempotentHint: true))]
+    public function writeSubmissionFeedback(
+        string $id,
+        ?string $reviewGood = null,
+        ?string $reviewBad = null,
+        ?string $reviewMissing = null,
+        ?string $reviewExtra = null,
+        ?string $feedbackIntro = null,
+        ?string $feedbackGood = null,
+        ?string $feedbackBad = null,
+        ?string $feedbackMissing = null,
+        ?string $feedbackExtra = null,
+        ?string $feedbackOutro = null,
+    ): array {
+        $em = $this->em();
+        $s = $this->find($em, Submission::class, $id);
+        $s->setReviewGood(self::clearable($reviewGood, $s->getReviewGood()))
+            ->setReviewBad(self::clearable($reviewBad, $s->getReviewBad()))
+            ->setReviewMissing(self::clearable($reviewMissing, $s->getReviewMissing()))
+            ->setReviewExtra(self::clearable($reviewExtra, $s->getReviewExtra()))
+            ->setFeedbackIntro(self::clearable($feedbackIntro, $s->getFeedbackIntro()))
+            ->setFeedbackGood(self::clearable($feedbackGood, $s->getFeedbackGood()))
+            ->setFeedbackBad(self::clearable($feedbackBad, $s->getFeedbackBad()))
+            ->setFeedbackMissing(self::clearable($feedbackMissing, $s->getFeedbackMissing()))
+            ->setFeedbackExtra(self::clearable($feedbackExtra, $s->getFeedbackExtra()))
+            ->setFeedbackOutro(self::clearable($feedbackOutro, $s->getFeedbackOutro()));
+        $this->save($em, $s);
+
+        return $this->submissionSummary($s, true);
+    }
+
+    /**
      * Deletes a submission, with its points. Its files stay in the file store.
      *
      * @param string $id Submission id

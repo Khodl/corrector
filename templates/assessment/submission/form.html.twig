@@ -23,6 +23,26 @@
         {{ form_row(form.newFiles) }}
         {{ form_row(form.notes) }}
 
+        <fieldset>
+            <legend>{{ 'submission.review'|trans }}</legend>
+            <p><small>{{ 'submission.review_help'|trans }}</small></p>
+            {{ form_row(form.reviewGood) }}
+            {{ form_row(form.reviewBad) }}
+            {{ form_row(form.reviewMissing) }}
+            {{ form_row(form.reviewExtra) }}
+        </fieldset>
+
+        <fieldset>
+            <legend>{{ 'submission.feedback'|trans }}</legend>
+            <p><small>{{ 'submission.feedback_help'|trans }}</small></p>
+            {{ form_row(form.feedbackIntro) }}
+            {{ form_row(form.feedbackGood) }}
+            {{ form_row(form.feedbackBad) }}
+            {{ form_row(form.feedbackMissing) }}
+            {{ form_row(form.feedbackExtra) }}
+            {{ form_row(form.feedbackOutro) }}
+        </fieldset>
+
         {% if test.gradingSections is not empty %}
             <fieldset>
                 <legend>{{ 'test.grading_scale'|trans }}</legend>

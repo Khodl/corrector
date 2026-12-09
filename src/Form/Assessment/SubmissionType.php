@@ -82,6 +82,20 @@ class SubmissionType extends AbstractType
                 'attr' => ['rows' => 4],
             ]);
 
+        // The teacher's private review, then the feedback for the student.
+        $feedbackFields = [
+            'reviewGood' => 'review_good', 'reviewBad' => 'review_bad', 'reviewMissing' => 'review_missing', 'reviewExtra' => 'review_extra',
+            'feedbackIntro' => 'feedback_intro', 'feedbackGood' => 'feedback_good', 'feedbackBad' => 'feedback_bad',
+            'feedbackMissing' => 'feedback_missing', 'feedbackExtra' => 'feedback_extra', 'feedbackOutro' => 'feedback_outro',
+        ];
+        foreach ($feedbackFields as $field => $label) {
+            $builder->add($field, TextareaType::class, [
+                'label' => 'submission.'.$label,
+                'required' => false,
+                'attr' => ['rows' => 3],
+            ]);
+        }
+
         // One field per section of the grading scale: empty = not scored yet.
         foreach ($submission->getTest()?->getGradingSections() ?? [] as $section) {
             $builder->add(self::scoreField($section), NumberType::class, [

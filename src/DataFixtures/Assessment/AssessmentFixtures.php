@@ -27,7 +27,8 @@ use Faker\Generator;
  * a group of three, a student alone in one test and in a group in another), graded submissions with every
  * section scored, a submission partly scored, submissions with notes and with files (PDF, PHP, image),
  * tests accepting one file (the default) or three, a submission using two of its three, an optional section
- * (extra points) scored for some students only.
+ * (extra points) scored for some students only, graded submissions with a review and feedback (some parts
+ * left empty), a submission with a partial assessment, submissions to grade with none.
  */
 class AssessmentFixtures extends Fixture implements DependentFixtureInterface
 {
@@ -63,7 +64,11 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
         $mixed = $this->submit($loops, [$frStudents[\count($frStudents) - 3]], $fr, SubmissionStatus::ToGrade)
             ->setContent("Réponse : j'utilise une boucle for qui part de la fin. Complexité O(n), I think it's optimal… pas sûr pour les clés non numériques.")
             ->setNotes('Rendu 10 min en retard (problème de réseau). Handed in from home — à vérifier en classe.')
-            ->setPoints($loops->getGradingSections()[0], 5.5);
+            ->setPoints($loops->getGradingSections()[0], 5.5)
+            // Assessment started: review partly written, feedback with only its intro.
+            ->setReviewGood('Boucle for depuis la fin, correcte. Complexity O(n) well identified.')
+            ->setReviewMissing('Cas du tableau vide non traité ; clés non numériques ignorées.')
+            ->setFeedbackIntro("Merci pour ton rendu, malgré le souci de réseau.");
         $this->submissionFiles->attachContent($mixed, "<?php\n\n// Inverse un tableau — reverse an array without array_reverse()\nfunction inverser(array \$t): array\n{\n    \$r = [];\n    for (\$i = count(\$t) - 1; \$i >= 0; --\$i) {\n        \$r[] = \$t[\$i];\n    }\n\n    return \$r;\n}\n", 'inverser.php');
 
         // Test covering lessons of two courses, with instructions but no grading instructions; nothing graded yet.
@@ -112,6 +117,7 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
                         $weight = (float) $section->getWeight();
                         $submission->setPoints($section, round($fr->randomFloat(2, $weight / 3, $weight) * 2) / 2);
                     }
+                    $this->assess($submission, $test === $quiz ? $en : $fr);
                 }
             }
         }
@@ -186,6 +192,24 @@ class AssessmentFixtures extends Fixture implements DependentFixtureInterface
     private static function tinyPng(): string
     {
         return (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    }
+
+    /**
+     * Review and feedback of a graded submission; "extra" parts are often left empty (nothing beyond what was asked).
+     */
+    private function assess(Submission $submission, Generator $faker): void
+    {
+        $submission
+            ->setReviewGood($faker->realText(120))
+            ->setReviewBad($faker->realText(120))
+            ->setReviewMissing($faker->optional(0.7)->realText(100))
+            ->setReviewExtra($faker->optional(0.3)->realText(80))
+            ->setFeedbackIntro($faker->realText(80))
+            ->setFeedbackGood($faker->realText(150))
+            ->setFeedbackBad($faker->realText(150))
+            ->setFeedbackMissing($faker->optional(0.7)->realText(120))
+            ->setFeedbackExtra($faker->optional(0.3)->realText(80))
+            ->setFeedbackOutro($faker->optional(0.8)->realText(80));
     }
 
     /**

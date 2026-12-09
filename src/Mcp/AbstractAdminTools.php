@@ -261,6 +261,8 @@ abstract class AbstractAdminTools
             'status' => $submission->getStatus()->value,
             'hasContent' => null !== $submission->getContent(),
             'hasNotes' => null !== $submission->getNotes(),
+            'hasReview' => $submission->hasReview(),
+            'hasFeedback' => $submission->hasFeedback(),
             'fileCount' => $submission->getFiles()->count(),
             'maxFiles' => $submission->getMaxFiles(),
             'totalPoints' => $submission->getTotalPoints(),
@@ -271,6 +273,22 @@ abstract class AbstractAdminTools
         if ($withContent) {
             $data['content'] = $submission->getContent();
             $data['notes'] = $submission->getNotes();
+            // The teacher's private review: never to be shown to the student.
+            $data['review'] = [
+                'good' => $submission->getReviewGood(),
+                'bad' => $submission->getReviewBad(),
+                'missing' => $submission->getReviewMissing(),
+                'extra' => $submission->getReviewExtra(),
+            ];
+            // The feedback the student reads, in this order.
+            $data['feedback'] = [
+                'intro' => $submission->getFeedbackIntro(),
+                'good' => $submission->getFeedbackGood(),
+                'bad' => $submission->getFeedbackBad(),
+                'missing' => $submission->getFeedbackMissing(),
+                'extra' => $submission->getFeedbackExtra(),
+                'outro' => $submission->getFeedbackOutro(),
+            ];
             $data['files'] = array_values($submission->getFiles()->map(self::fileSummary(...))->toArray());
             // Every section of the grading scale, with null points while it is not scored.
             $data['scores'] = array_map(
