@@ -95,7 +95,12 @@
     <section class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2>{{ 'test.submissions'|trans }} ({{ test.countSubmissions }})</h2>
-            <a href="{{ path('app_submission_new', {id: test.id}) }}" class="btn tone-action">+ {{ 'submission.new'|trans }}</a>
+            <div class="flex flex-wrap gap-3">
+                {% if test.countSubmissions(Status.Graded) > 0 %}
+                    <a href="{{ path('app_grade_send', {id: test.id}) }}" class="btn tone-success">{{ 'grade_sending.start'|trans({'%count%': test.countSubmissions(Status.Graded)}) }} →</a>
+                {% endif %}
+                <a href="{{ path('app_submission_new', {id: test.id}) }}" class="btn tone-action">+ {{ 'submission.new'|trans }}</a>
+            </div>
         </div>
 
         {# Where the correction stands, one colored count per status. #}
@@ -115,13 +120,15 @@
                 <thead>
                     <tr>
                         <th>{{ 'submission.students'|trans }}</th>
+                        {% if test.gradingSections is not empty %}
+                            <th class="num bg-action">{{ 'test.grade'|trans }} <span class="font-mono normal-case">{{ grade_scale().min|round(2) }}–{{ grade_scale().max|round(2) }}</span></th>
+                        {% endif %}
                         <th>{{ 'submission.status_field'|trans }}</th>
                         {% for section in test.gradingSections %}
                             <th class="num{{ section.optional ? ' bg-bonus' }}">{{ section.title }} <span class="font-mono normal-case">{{ section.optional ? '+' : '/' }}{{ m.points(section.weight) }}</span></th>
                         {% endfor %}
                         {% if test.gradingSections is not empty %}
                             <th class="num">{{ 'test.total'|trans }} <span class="font-mono normal-case">/{{ m.points(test.totalWeight) }}</span></th>
-                            <th class="num bg-action">{{ 'test.grade'|trans }} <span class="font-mono normal-case">{{ grade_scale().min|round(2) }}–{{ grade_scale().max|round(2) }}</span></th>
                         {% endif %}
                         <th class="num">{{ 'submission.files'|trans }}</th>
                         <th>{{ 'submission.notes'|trans }}</th>
@@ -135,6 +142,9 @@
                             <a href="{{ path('app_submission_edit', {id: submission.id}) }}">{{ submission.studentNames }}</a>
                             {% if submission.group %} <span class="badge tone-neutral">{{ 'submission.group'|trans }}</span>{% endif %}
                         </td>
+                        {% if test.gradingSections is not empty %}
+                            <td class="num bg-action-soft text-lg font-black">{{ m.points(grade(submission)) }}</td>
+                        {% endif %}
                         <td>
                             {{ ui.status(submission.status) }}
                             {% if submission.submittedAt %}<br><small>{{ 'submission.submitted_at'|trans({'%date%': submission.submittedAt|date('d/m/Y')}) }}</small>{% endif %}
@@ -144,7 +154,6 @@
                         {% endfor %}
                         {% if test.gradingSections is not empty %}
                             <td class="num">{{ m.points(submission.totalPoints) }}</td>
-                            <td class="num text-lg font-black">{{ m.points(grade(submission)) }}</td>
                         {% endif %}
                         <td class="num">{{ submission.files|length }}</td>
                         <td class="max-w-56 text-sm">{% if submission.notes %}<span class="border-l-4 border-private pl-2">{{ submission.notes|length > 60 ? submission.notes|slice(0, 60) ~ '…' : submission.notes }}</span>{% endif %}</td>

@@ -436,6 +436,18 @@ class Submission
         return $this;
     }
 
+    /**
+     * The feedback as the student reads it: intro, good, bad, missing, extra, outro, one paragraph each
+     * (empty parts left out, line endings normalized).
+     */
+    public function getFeedbackText(): string
+    {
+        $parts = [$this->feedbackIntro, $this->feedbackGood, $this->feedbackBad, $this->feedbackMissing, $this->feedbackExtra, $this->feedbackOutro];
+        $parts = array_map(fn (?string $p) => trim(str_replace("\r\n", "\n", (string) $p)), $parts);
+
+        return implode("\n\n", array_filter($parts, fn (string $p) => '' !== $p));
+    }
+
     public function hasReview(): bool
     {
         return null !== ($this->reviewGood ?? $this->reviewBad ?? $this->reviewMissing ?? $this->reviewExtra);

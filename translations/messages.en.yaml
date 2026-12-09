@@ -124,6 +124,23 @@ submission:
     submitted_at: "Grade sent on %date%"
     to_review_warning: "Graded on %graded_at%, but the instructions or the grading scale changed on %changed_at%: review the correction, then set it back to “Graded”."
 
+grade_sending:
+    title: Send the grades
+    start: "{1} Send 1 grade|]1,Inf[ Send %count% grades"
+    progress: "%position% of %count%"
+    students: "{1} Student|]1,Inf[ Group"
+    feedback: Feedback for the student
+    copy: Copy
+    copied: Copied!
+    no_grade: "No grade: some sections have no points. Finish the correction before sending it."
+    no_feedback: No written feedback for this student.
+    mark_sent: Mark as sent and next
+    skip: Skip
+    edit: Edit the correction
+    nothing_to_send: No grade to send for this test.
+    not_sendable: This submission is no longer ready to send (status or grade changed).
+    all_sent: Every grade of this test has been sent.
+
 inbox:
     title: Inbox
     intro: "Drop the files handed in here, one by one or in ZIP archives (e.g. a download of every submission). Then ask Claude to attach them to the right submissions."

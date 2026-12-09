@@ -141,4 +141,35 @@ class TestTest extends TestCase
         self::assertNotSame($gradedAt, $submission->getGradedAt());
         self::assertNotSame($submittedAt, $submission->getSubmittedAt());
     }
+
+    public function testSubmissionsToSendAreTheGradedOnesByStudentName(): void
+    {
+        $test = (new Test())->setTitle('Quiz — HTML & CSS');
+        $make = function (string $lastName, SubmissionStatus $status) use ($test): Submission {
+            $submission = (new Submission())->addStudent((new Student())->setLastName($lastName)->setFirstName('Anna'))->setStatus($status);
+            $test->addSubmission($submission);
+
+            return $submission;
+        };
+        $smith = $make('Smith', SubmissionStatus::Graded);
+        $make('Benali', SubmissionStatus::ToGrade);
+        $dupre = $make('Dupré', SubmissionStatus::Graded);
+        $make('Adams', SubmissionStatus::Submitted);
+        $make('Lefèvre', SubmissionStatus::ToReview);
+
+        // Neither to grade, nor already sent, nor to review: only graded, in student order.
+        self::assertSame([$dupre, $smith], $test->getSubmissionsToSend());
+    }
+
+    public function testFeedbackTextIsItsPartsInReadingOrder(): void
+    {
+        $submission = (new Submission())
+            ->setFeedbackOutro('Bon courage pour la suite !')
+            ->setFeedbackGood("La boucle est correcte.\r\nGood naming.")
+            ->setFeedbackIntro('Bonjour Élodie,')
+            ->setFeedbackMissing('   ');
+
+        self::assertSame("Bonjour Élodie,\n\nLa boucle est correcte.\nGood naming.\n\nBon courage pour la suite !", $submission->getFeedbackText());
+        self::assertSame('', (new Submission())->getFeedbackText());
+    }
 }

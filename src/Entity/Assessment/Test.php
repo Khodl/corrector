@@ -319,6 +319,19 @@ class Test
         return $normalize($a) === $normalize($b);
     }
 
+    /**
+     * The submissions graded but whose grade is not sent yet, by student names (as on the test page).
+     *
+     * @return list<Submission>
+     */
+    public function getSubmissionsToSend(): array
+    {
+        $toSend = array_values($this->submissions->filter(fn (Submission $s) => $s->isGraded())->toArray());
+        usort($toSend, fn (Submission $a, Submission $b) => $a->getStudentNames() <=> $b->getStudentNames());
+
+        return $toSend;
+    }
+
     public function countSubmissions(?SubmissionStatus $status = null): int
     {
         if (null === $status) {

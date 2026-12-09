@@ -124,6 +124,23 @@ submission:
     submitted_at: "Note transmise le %date%"
     to_review_warning: "Corrigé le %graded_at%, mais les consignes ou le barème ont changé le %changed_at% : revoyez la correction, puis repassez-le en « Corrigé »."
 
+grade_sending:
+    title: Transmettre les notes
+    start: "{1} Transmettre 1 note|]1,Inf[ Transmettre %count% notes"
+    progress: "%position% sur %count%"
+    students: "{1} Élève|]1,Inf[ Groupe"
+    feedback: Retour à l'élève
+    copy: Copier
+    copied: Copié !
+    no_grade: "Pas de note : il manque des points dans certaines parties. Complétez la correction avant de la transmettre."
+    no_feedback: Aucun retour écrit pour cet élève.
+    mark_sent: Marquer comme transmise et suivant
+    skip: Passer
+    edit: Modifier la correction
+    nothing_to_send: Aucune note à transmettre pour ce test.
+    not_sendable: Ce rendu n'est plus prêt à être transmis (statut ou note modifiés).
+    all_sent: Toutes les notes de ce test sont transmises.
+
 inbox:
     title: Boîte de dépôt
     intro: "Déposez ici les fichiers rendus, un par un ou en archives ZIP (par exemple le téléchargement de tous les rendus). Demandez ensuite à Claude de les rattacher aux bons rendus."

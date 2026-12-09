@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+
+{% block title %}{{ 'grade_sending.title'|trans }} — {{ test.title }}{% endblock %}
+
+{% block body %}
+    {% set kicker %}{{ 'submission.test'|trans }} : <a href="{{ path('app_test_show', {id: test.id}) }}">{{ test.title }}</a>{% endset %}
+    {% set progress %}<span class="badge tone-success text-sm">{{ 'grade_sending.progress'|trans({'%position%': position, '%count%': count}) }}</span>{% endset %}
+    {{ ui.page_header('grade_sending.title'|trans, progress, kicker) }}
+
+    {# Where we are in the list. #}
+    <div class="h-4 border-3 border-ink bg-white shadow-brutal-sm" role="progressbar" aria-valuemin="1" aria-valuemax="{{ count }}" aria-valuenow="{{ position }}">
+        <div class="h-full border-r-3 border-ink bg-success" style="width: {{ (position / count * 100)|round }}%"></div>
+    </div>
+
+    <div class="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
+        <section class="card">
+            <div class="card-header">
+                <p class="text-xs font-extrabold uppercase">{{ 'grade_sending.students'|trans({'%count%': submission.students|length}) }}</p>
+            </div>
+            <div class="card-body">
+                <ul class="space-y-1">
+                    {% for student in submission.students %}
+                        <li class="text-2xl font-black">{{ student.lastName }} <span class="font-bold">{{ student.firstName }}</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+
+        <section class="card tone-action">
+            <div class="card-header"><h2>{{ 'test.grade'|trans }}</h2></div>
+            <div class="card-body text-center">
+                {% if grade is null %}
+                    <p class="font-mono text-6xl font-black">—</p>
+                {% else %}
+                    <p class="font-mono text-6xl font-black">{{ grade|round(2) }}</p>
+                    <button type="button" class="btn btn-sm" data-controller="clipboard" data-clipboard-text-value="{{ grade|round(2) }}" data-clipboard-done-value="{{ 'grade_sending.copied'|trans }}" data-action="clipboard#copy">{{ 'grade_sending.copy'|trans }}</button>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    {% if grade is null %}
+        <p class="callout tone-danger">{{ 'grade_sending.no_grade'|trans }}</p>
+    {% endif %}
+
+    {% set text = submission.feedbackText %}
+    <section class="card tone-info">
+        <div class="card-header">
+            <h2>{{ 'grade_sending.feedback'|trans }}</h2>
+            {% if text %}
+                <button type="button" class="btn btn-sm" data-controller="clipboard" data-clipboard-text-value="{{ text }}" data-clipboard-done-value="{{ 'grade_sending.copied'|trans }}" data-action="clipboard#copy">{{ 'grade_sending.copy'|trans }}</button>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if text %}
+                <div class="border-3 border-ink bg-white p-4 leading-relaxed whitespace-pre-line">{{ text }}</div>
+            {% else %}
+                <p class="callout tone-warning">{{ 'grade_sending.no_feedback'|trans }}</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="flex flex-wrap items-center gap-3">
+        <form method="post" action="{{ path('app_grade_send_mark', {id: submission.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('send' ~ submission.id) }}">
+            <button class="btn tone-success text-lg disabled:cursor-not-allowed disabled:opacity-50"{% if grade is null %} disabled{% endif %}>✓ {{ 'grade_sending.mark_sent'|trans }} →</button>
+        </form>
+        {% if next %}
+            <a href="{{ path('app_grade_send', {id: test.id, submissionId: next.id}) }}" class="btn">{{ 'grade_sending.skip'|trans }}</a>
+        {% endif %}
+        <a href="{{ path('app_submission_edit', {id: submission.id}) }}" class="btn">{{ 'grade_sending.edit'|trans }}</a>
+    </div>
+
+    {{ ui.back(path('app_test_show', {id: test.id}), 'submission.back_to_test') }}
+{% endblock %}
