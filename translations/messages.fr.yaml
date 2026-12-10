@@ -130,6 +130,11 @@ grade_sending:
     progress: "%position% sur %count%"
     students: "{1} Élève|]1,Inf[ Groupe"
     feedback: Retour à l'élève
+    feedback_titles:
+        good: Points forts
+        bad: À améliorer
+        missing: Ce qui manque
+        extra: Pour aller plus loin
     copy: Copier
     copied: Copié !
     no_grade: "Pas de note : il manque des points dans certaines parties. Complétez la correction avant de la transmettre."

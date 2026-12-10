@@ -44,10 +44,10 @@
         <p class="callout tone-danger">{{ 'grade_sending.no_grade'|trans }}</p>
     {% endif %}
 
-    {% set text = submission.feedbackText %}
+    {% set text = feedback_text %}
     <section class="card tone-info">
         <div class="card-header">
-            <h2>{{ 'grade_sending.feedback'|trans }}</h2>
+            <h2>{{ 'grade_sending.feedback'|trans }}{% if feedback_language %} <span class="badge tone-neutral text-xs">{{ feedback_language.label|trans }}</span>{% endif %}</h2>
             {% if text %}
                 <button type="button" class="btn btn-sm" data-controller="clipboard" data-clipboard-text-value="{{ text }}" data-clipboard-done-value="{{ 'grade_sending.copied'|trans }}" data-action="clipboard#copy">{{ 'grade_sending.copy'|trans }}</button>
             {% endif %}

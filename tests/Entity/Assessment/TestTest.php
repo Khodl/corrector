@@ -7,8 +7,10 @@ use App\Entity\Assessment\Submission;
 use App\Entity\Assessment\Test;
 use App\Entity\Course\Course;
 use App\Entity\Course\Lesson;
+use App\Entity\School\SchoolClass;
 use App\Entity\School\Student;
 use App\Enum\Assessment\SubmissionStatus;
+use App\Enum\School\Language;
 use PHPUnit\Framework\TestCase;
 
 class TestTest extends TestCase
@@ -171,5 +173,46 @@ class TestTest extends TestCase
 
         self::assertSame("Bonjour Élodie,\n\nLa boucle est correcte.\nGood naming.\n\nBon courage pour la suite !", $submission->getFeedbackText());
         self::assertSame('', (new Submission())->getFeedbackText());
+    }
+
+    public function testFeedbackTextHasTheTitlesOfItsParts(): void
+    {
+        $submission = (new Submission())
+            ->setFeedbackIntro('Bonjour Élodie,')
+            ->setFeedbackGood('La boucle est correcte.')
+            ->setFeedbackBad('   ')
+            ->setFeedbackMissing('Pas de tests.')
+            ->setFeedbackOutro('Bon courage !');
+
+        $titles = ['good' => 'Points forts', 'bad' => 'À améliorer', 'missing' => 'Ce qui manque', 'extra' => 'Pour aller plus loin'];
+
+        // Empty parts and their titles are left out; parts without a title (intro, outro) stay as they are.
+        self::assertSame("Bonjour Élodie,\n\nPoints forts\nLa boucle est correcte.\n\nCe qui manque\nPas de tests.\n\nBon courage !", $submission->getFeedbackText($titles));
+    }
+
+    public function testClassLanguageIsTheLanguageOfTheClassFollowingTheTest(): void
+    {
+        $web = (new Course())->setTitle('Web Development Fundamentals');
+        $html = (new Lesson())->setTitle('HTML basics');
+        $web->addLesson($html);
+        $test = (new Test())->setTitle('Quiz — HTML')->addLesson($html);
+
+        $bachelor = (new SchoolClass())->setName('Bachelor Web — Group A')->setLanguage(Language::EN)->addCourse($web);
+        $bts = (new SchoolClass())->setName('BTS SIO 1re année')->setLanguage(Language::FR);
+        $student = (new Student())->setLastName('Dupré')->setFirstName('Élodie')->addSchoolClass($bachelor)->addSchoolClass($bts);
+        $submission = (new Submission())->addStudent($student);
+        $test->addSubmission($submission);
+
+        // The student is in two classes, but only the English one follows the test's course.
+        self::assertSame(Language::EN, $submission->getClassLanguage());
+
+        // Without a class following the test, all the student's classes count: they disagree, so none.
+        $test->removeLesson($html);
+        self::assertNull($submission->getClassLanguage());
+
+        $student->removeSchoolClass($bachelor);
+        self::assertSame(Language::FR, $submission->getClassLanguage());
+
+        self::assertNull((new Submission())->getClassLanguage());
     }
 }

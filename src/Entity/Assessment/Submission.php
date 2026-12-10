@@ -3,10 +3,12 @@
 namespace App\Entity\Assessment;
 
 use App\Entity\File\StoredFile;
+use App\Entity\School\SchoolClass;
 use App\Entity\School\Student;
 use App\Entity\Trait\TimestampableTrait;
 use App\Entity\Trait\UuidTrait;
 use App\Enum\Assessment\SubmissionStatus;
+use App\Enum\School\Language;
 use App\Repository\Assessment\SubmissionRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -436,16 +438,65 @@ class Submission
         return $this;
     }
 
+    /** The parts of the feedback, in reading order. */
+    public const FEEDBACK_PARTS = ['intro', 'good', 'bad', 'missing', 'extra', 'outro'];
+
     /**
      * The feedback as the student reads it: intro, good, bad, missing, extra, outro, one paragraph each
-     * (empty parts left out, line endings normalized).
+     * (empty parts left out, line endings normalized). A part with a title (keyed by part name, e.g. "good")
+     * gets it on its own line above its text.
+     *
+     * @param array<string, string> $titles
      */
-    public function getFeedbackText(): string
+    public function getFeedbackText(array $titles = []): string
     {
-        $parts = [$this->feedbackIntro, $this->feedbackGood, $this->feedbackBad, $this->feedbackMissing, $this->feedbackExtra, $this->feedbackOutro];
-        $parts = array_map(fn (?string $p) => trim(str_replace("\r\n", "\n", (string) $p)), $parts);
+        $parts = array_combine(self::FEEDBACK_PARTS, [$this->feedbackIntro, $this->feedbackGood, $this->feedbackBad, $this->feedbackMissing, $this->feedbackExtra, $this->feedbackOutro]);
+        $paragraphs = [];
+        foreach ($parts as $name => $text) {
+            $text = trim(str_replace("\r\n", "\n", (string) $text));
+            if ('' === $text) {
+                continue;
+            }
+            $title = trim($titles[$name] ?? '');
+            $paragraphs[] = '' === $title ? $text : $title."\n".$text;
+        }
 
-        return implode("\n\n", array_filter($parts, fn (string $p) => '' !== $p));
+        return implode("\n\n", $paragraphs);
+    }
+
+    /**
+     * The language of the students' class: the classes of the students that follow a course of the test,
+     * or else all the students' classes. Null when there is none, or when they don't agree on one language.
+     */
+    public function getClassLanguage(): ?Language
+    {
+        $courses = [];
+        foreach ($this->test?->getLessons() ?? [] as $lesson) {
+            if (null !== $course = $lesson->getCourse()) {
+                $courses[] = $course;
+            }
+        }
+
+        $classes = [];
+        foreach ($this->students as $student) {
+            foreach ($student->getSchoolClasses() as $class) {
+                $classes[spl_object_id($class)] = $class;
+            }
+        }
+        $following = array_filter($classes, function (SchoolClass $class) use ($courses): bool {
+            foreach ($courses as $course) {
+                if ($class->getCourses()->contains($course)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+
+        $languages = array_unique(array_map(fn (SchoolClass $c) => $c->getLanguage()?->value, [] !== $following ? $following : $classes));
+        $languages = array_values(array_filter($languages));
+
+        return 1 === \count($languages) ? Language::from($languages[0]) : null;
     }
 
     public function hasReview(): bool
