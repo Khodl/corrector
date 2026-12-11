@@ -135,6 +135,7 @@ grade_sending:
         bad: To improve
         missing: What is missing
         extra: Going further
+    no_class: No class
     copy: Copy
     copied: Copied!
     no_grade: "No grade: some sections have no points. Finish the correction before sending it."

@@ -215,4 +215,29 @@ class TestTest extends TestCase
 
         self::assertNull((new Submission())->getClassLanguage());
     }
+
+    public function testSubmissionsToSendAreSortedByClassThenStudentName(): void
+    {
+        $test = (new Test())->setTitle('Quiz — HTML & CSS');
+        $bts = (new SchoolClass())->setName('BTS SIO 1re année')->setLanguage(Language::FR);
+        $bachelor = (new SchoolClass())->setName('Bachelor Web — Group A')->setLanguage(Language::EN);
+        $make = function (string $lastName, ?SchoolClass $class) use ($test): Submission {
+            $student = (new Student())->setLastName($lastName)->setFirstName('Anna');
+            if ($class) {
+                $student->addSchoolClass($class);
+            }
+            $submission = (new Submission())->addStudent($student)->setStatus(SubmissionStatus::Graded);
+            $test->addSubmission($submission);
+
+            return $submission;
+        };
+        $adams = $make('Adams', null);
+        $smith = $make('Smith', $bts);
+        $benali = $make('Benali', $bts);
+        $dupre = $make('Dupré', $bachelor);
+
+        // Class by class, then by name; students without a class last.
+        self::assertSame([$dupre, $benali, $smith, $adams], $test->getSubmissionsToSend());
+        self::assertSame('BTS SIO 1re année', $smith->getSchoolClassNames());
+    }
 }

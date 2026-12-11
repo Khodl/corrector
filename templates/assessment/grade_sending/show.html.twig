@@ -17,6 +17,7 @@
         <section class="card">
             <div class="card-header">
                 <p class="text-xs font-extrabold uppercase">{{ 'grade_sending.students'|trans({'%count%': submission.students|length}) }}</p>
+                <span class="badge tone-neutral">{{ submission.schoolClassNames ?: 'grade_sending.no_class'|trans }}</span>
             </div>
             <div class="card-body">
                 <ul class="space-y-1">

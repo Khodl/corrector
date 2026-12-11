@@ -320,14 +320,19 @@ class Test
     }
 
     /**
-     * The submissions graded but whose grade is not sent yet, by student names (as on the test page).
+     * The submissions graded but whose grade is not sent yet, by class (the grades are entered class by class),
+     * then by student names. Submissions whose students have no class come last.
      *
      * @return list<Submission>
      */
     public function getSubmissionsToSend(): array
     {
         $toSend = array_values($this->submissions->filter(fn (Submission $s) => $s->isGraded())->toArray());
-        usort($toSend, fn (Submission $a, Submission $b) => $a->getStudentNames() <=> $b->getStudentNames());
+        // Names compared as people read them: "Bachelor" before "BTS", "Dupré" before "Durand".
+        $collator = new \Collator('fr_FR');
+        usort($toSend, fn (Submission $a, Submission $b) => (([] === $a->getSchoolClasses()) <=> ([] === $b->getSchoolClasses()))
+            ?: $collator->compare($a->getSchoolClassNames(), $b->getSchoolClassNames())
+            ?: $collator->compare($a->getStudentNames(), $b->getStudentNames()));
 
         return $toSend;
     }

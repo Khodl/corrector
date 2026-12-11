@@ -465,10 +465,12 @@ class Submission
     }
 
     /**
-     * The language of the students' class: the classes of the students that follow a course of the test,
-     * or else all the students' classes. Null when there is none, or when they don't agree on one language.
+     * The students' classes for this test: those that follow a course of the test, or else all the students'
+     * classes (a student can be in several), by name.
+     *
+     * @return list<SchoolClass>
      */
-    public function getClassLanguage(): ?Language
+    public function getSchoolClasses(): array
     {
         $courses = [];
         foreach ($this->test?->getLessons() ?? [] as $lesson) {
@@ -493,7 +495,26 @@ class Submission
             return false;
         });
 
-        $languages = array_unique(array_map(fn (SchoolClass $c) => $c->getLanguage()?->value, [] !== $following ? $following : $classes));
+        $classes = array_values([] !== $following ? $following : $classes);
+        $collator = new \Collator('fr_FR');
+        usort($classes, fn (SchoolClass $a, SchoolClass $b) => $collator->compare((string) $a->getName(), (string) $b->getName()));
+
+        return $classes;
+    }
+
+    /** "BTS SIO 1re année, Option facultative": the names of the students' classes for this test. */
+    public function getSchoolClassNames(): string
+    {
+        return implode(', ', array_map(fn (SchoolClass $c) => $c->getName(), $this->getSchoolClasses()));
+    }
+
+    /**
+     * The language of the students' classes for this test. Null when there is none, or when they don't agree
+     * on one language.
+     */
+    public function getClassLanguage(): ?Language
+    {
+        $languages = array_unique(array_map(fn (SchoolClass $c) => $c->getLanguage()?->value, $this->getSchoolClasses()));
         $languages = array_values(array_filter($languages));
 
         return 1 === \count($languages) ? Language::from($languages[0]) : null;
